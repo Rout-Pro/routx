@@ -79,7 +79,7 @@ prompt_loop() { # prompt_loop label command-template-with-{}
 
 TITLE="$TOOL"; FALLBACK=""; WARN=""
 case "$TOOL" in
-    nixsint|webosint|helix|enola|userscanner|blackbird|mrholmes|recondog|ghosttrack|tookie|ipinfo|aliens|cbhunter|oprecon|phonextract|phunter|phoneinfoga|userfinder|userrecon|tikosint)
+    nixsint|webosint|helix|enola|userscanner|blackbird|mrholmes|recondog|ghosttrack|tookie|ipinfo|aliens|cbhunter|oprecon|phonextract|phunter|phoneinfoga|phonescope|userfinder|userrecon|tikosint)
         WARN="Public information only. Respect privacy: no harassment, no private data, no doxxing. A matching username is a lead, not proof of identity." ;;
     nikto|sqlmap|httpx|subfinder|grim|webinfo|websift|subdump|reconng|gitghost)
         WARN="Own-system security testing only: test only websites/systems you own or have clear written permission to test." ;;
@@ -123,7 +123,60 @@ install_tool() {
         phonextract) FALLBACK="PhoneInfoga in OSINT"; git_python_tool phonextract https://github.com/thakur2309/phonextract ;;
         phunter)    FALLBACK="PhoneInfoga in OSINT"; git_python_tool phunter https://github.com/N0rz3/Phunter ;;
         phoneinfoga) FALLBACK="PhoneXtract in OSINT"; apt_install phoneinfoga || go_install github.com/sundowndev/phoneinfoga@latest phoneinfoga ;;
-        userfinder) FALLBACK="Sherlock (OSINT in dock)"; git_tool userfinder https://github.com/mishakorzik/UserFinder ;;
+        phonescope) FALLBACK="PhoneInfoga in OSINT"; pip_install phonenumbers ;;
+        phonescope)
+        cat > "$HOME/.routx/phonescope.py" <<'PYEOF'
+import sys
+import phonenumbers
+from phonenumbers import carrier, geocoder, timezone, PhoneNumberType
+
+raw = sys.argv[1].strip()
+try:
+    num = phonenumbers.parse(raw, None if raw.startswith("+") else "IN")
+except Exception as e:
+    print("[PhoneScope] Could not parse that number:", e)
+    print("[PhoneScope] Use country code, example: +919876543210")
+    raise SystemExit
+types = {
+    PhoneNumberType.FIXED_LINE: "Fixed line / landline",
+    PhoneNumberType.MOBILE: "Mobile",
+    PhoneNumberType.FIXED_LINE_OR_MOBILE: "Fixed line or mobile",
+    PhoneNumberType.TOLL_FREE: "Toll free",
+    PhoneNumberType.PREMIUM_RATE: "Premium rate",
+    PhoneNumberType.SHARED_COST: "Shared cost",
+    PhoneNumberType.VOIP: "VoIP",
+    PhoneNumberType.PERSONAL_NUMBER: "Personal number",
+    PhoneNumberType.PAGER: "Pager",
+    PhoneNumberType.UAN: "UAN",
+    PhoneNumberType.VOICEMAIL: "Voicemail",
+    PhoneNumberType.UNKNOWN: "Unknown",
+}
+print("\n[PhoneScope] Public metadata only - no live location, no tracking, no owner name.")
+print("  Possible number :", "yes" if phonenumbers.is_possible_number(num) else "no")
+print("  Valid number    :", "yes" if phonenumbers.is_valid_number(num) else "no")
+print("  Country / region:", geocoder.description_for_number(num, "en") or phonenumbers.region_code_for_number(num) or "unknown")
+print("  Country code    : +{}".format(num.country_code))
+print("  National number :", num.national_number)
+print("  Carrier         :", carrier.name_for_number(num, "en") or "unknown (original carrier; ported numbers may differ)")
+print("  Line type       :", types.get(phonenumbers.number_type(num), "Unknown"))
+tz = timezone.time_zones_for_number(num)
+print("  Time zone(s)    :", ", ".join(tz) if tz else "unknown")
+print("  E.164 format    :", phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.E164))
+print("  International   :", phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.INTERNATIONAL))
+print("  National format :", phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.NATIONAL))
+print("  RFC3966         :", phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.RFC3966))
+PYEOF
+        while true; do
+            printf '\nPhone number with country code, example +919876543210 (or q to quit): '
+            IFS= read -r input || break
+            case "$input" in q|Q|"") break ;; esac
+            if printf '%s' "$input" | grep -Eq '^\+?[0-9 ()-]{7,20}$'; then
+                "$VENV/bin/python" "$HOME/.routx/phonescope.py" "$input"
+            else
+                echo "[RoutX] Invalid number. Use digits with country code, example +919876543210"
+            fi
+        done ;;
+    userfinder) FALLBACK="Sherlock (OSINT in dock)"; git_tool userfinder https://github.com/mishakorzik/UserFinder ;;
         userrecon)  FALLBACK="Sherlock (OSINT in dock)"; git_tool userrecon https://github.com/wishihab/userrecon ;;
         tikosint)   FALLBACK="Sherlock (OSINT in dock)"; apt_install curl jq ;;
         grim)       FALLBACK="WebOSINT in OSINT"; apt_install php && git_tool grim https://github.com/nanotech22/grim-website ;;
@@ -184,6 +237,58 @@ case "$TOOL" in
     phonextract) prompt_loop "Phone number with country code" "(cd \"$HOME/.routx/tools/phonextract\" && \"$VENV/bin/python\" phonextract.py -n {} 2>/dev/null || \"$VENV/bin/python\" *.py {})" ;;
     phunter)    (cd "$HOME/.routx/tools/phunter" && "$VENV/bin/python" phunter.py 2>/dev/null || "$VENV/bin/python" *.py) ;;
     phoneinfoga) prompt_loop "Phone number with country code" "phoneinfoga scan -n {}" ;;
+    phonescope)
+        cat > "$HOME/.routx/phonescope.py" <<'PYEOF'
+import sys
+import phonenumbers
+from phonenumbers import carrier, geocoder, timezone, PhoneNumberType
+
+raw = sys.argv[1].strip()
+try:
+    num = phonenumbers.parse(raw, None if raw.startswith("+") else "IN")
+except Exception as e:
+    print("[PhoneScope] Could not parse that number:", e)
+    print("[PhoneScope] Use country code, example: +919876543210")
+    raise SystemExit
+types = {
+    PhoneNumberType.FIXED_LINE: "Fixed line / landline",
+    PhoneNumberType.MOBILE: "Mobile",
+    PhoneNumberType.FIXED_LINE_OR_MOBILE: "Fixed line or mobile",
+    PhoneNumberType.TOLL_FREE: "Toll free",
+    PhoneNumberType.PREMIUM_RATE: "Premium rate",
+    PhoneNumberType.SHARED_COST: "Shared cost",
+    PhoneNumberType.VOIP: "VoIP",
+    PhoneNumberType.PERSONAL_NUMBER: "Personal number",
+    PhoneNumberType.PAGER: "Pager",
+    PhoneNumberType.UAN: "UAN",
+    PhoneNumberType.VOICEMAIL: "Voicemail",
+    PhoneNumberType.UNKNOWN: "Unknown",
+}
+print("\n[PhoneScope] Public metadata only - no live location, no tracking, no owner name.")
+print("  Possible number :", "yes" if phonenumbers.is_possible_number(num) else "no")
+print("  Valid number    :", "yes" if phonenumbers.is_valid_number(num) else "no")
+print("  Country / region:", geocoder.description_for_number(num, "en") or phonenumbers.region_code_for_number(num) or "unknown")
+print("  Country code    : +{}".format(num.country_code))
+print("  National number :", num.national_number)
+print("  Carrier         :", carrier.name_for_number(num, "en") or "unknown (original carrier; ported numbers may differ)")
+print("  Line type       :", types.get(phonenumbers.number_type(num), "Unknown"))
+tz = timezone.time_zones_for_number(num)
+print("  Time zone(s)    :", ", ".join(tz) if tz else "unknown")
+print("  E.164 format    :", phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.E164))
+print("  International   :", phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.INTERNATIONAL))
+print("  National format :", phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.NATIONAL))
+print("  RFC3966         :", phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.RFC3966))
+PYEOF
+        while true; do
+            printf '\nPhone number with country code, example +919876543210 (or q to quit): '
+            IFS= read -r input || break
+            case "$input" in q|Q|"") break ;; esac
+            if printf '%s' "$input" | grep -Eq '^\+?[0-9 ()-]{7,20}$'; then
+                "$VENV/bin/python" "$HOME/.routx/phonescope.py" "$input"
+            else
+                echo "[RoutX] Invalid number. Use digits with country code, example +919876543210"
+            fi
+        done ;;
     userfinder) (cd "$HOME/.routx/tools/userfinder" && bash UserFinder.sh 2>/dev/null || bash *.sh) ;;
     userrecon)  (cd "$HOME/.routx/tools/userrecon" && bash userrecon.sh 2>/dev/null || bash *.sh) ;;
     tikosint)   prompt_loop "TikTok username" "curl -s https://www.tiktok.com/@{} | grep -o '<title>[^<]*</title>' | head -1; echo '[RoutX] Public page title only. Open https://www.tiktok.com/@{} in browser for public profile.'" ;;
