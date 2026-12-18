@@ -12,6 +12,24 @@ build is in this repository.
 > binaries have the `/data/data/com.termux` path hardcoded. If the official Termux app is
 > already installed, uninstall it first if Android reports a signature conflict.
 
+## RoutX dock: Terminal, Linux (Kali), KaliGPT, Settings
+
+- **Terminal** goes to your normal shell session.
+- **Linux** one-tap installs Kali Linux using the official
+  [Kali NetHunter Rootless](https://www.kali.org/docs/nethunter/nethunter-rootless/)
+  method (proot, no root): the real commands run automatically in a terminal session
+  with visible progress, then the Kali shell (`nh`) opens by itself. Later taps open
+  Kali directly.
+- **KaliGPT** one-tap fetches and runs the official upstream installer of
+  [KaliGPT](https://github.com/SudoHopeX/KaliGPT) by **Krishna Dwivedi | SudoHopeX**,
+  under the **SudoHopeX Non-Commercial Software License 2025** (non-commercial use
+  only, attribution required). KaliGPT code is **not** bundled or copied into RoutX;
+  it is downloaded from upstream at runtime when you tap Install. You enter your own
+  API key in the terminal (`kaligpt --setup-keys`); until then it is NOT CONFIGURED.
+- Use Kali and KaliGPT only for lawful, ethical security work on systems you own or
+  have permission to test.
+
+
 ---
 
 # Termux application
