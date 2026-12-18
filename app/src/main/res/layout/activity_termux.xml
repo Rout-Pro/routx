@@ -105,7 +105,7 @@
     </RelativeLayout>
 
 
-    <!-- RoutX bottom dock: Terminal / Linux (Kali) / KaliGPT / Settings.
+    <!-- RoutX bottom dock: Terminal / Linux (Kali) / KaliGPT / OSINT / Settings.
          Sits below the terminal + extra-keys toolbar, so keyboard layout is untouched. -->
     <LinearLayout
         android:id="@+id/routx_dock"
@@ -158,6 +158,21 @@
             <TextView android:id="@+id/dock_kaligpt_label"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="@string/routx_dock_kaligpt" android:textSize="11sp"
+                android:textColor="#FFFFFFFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/dock_osint"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:orientation="vertical" android:gravity="center"
+            android:clickable="true" android:focusable="true"
+            android:contentDescription="@string/routx_dock_osint">
+            <ImageView android:id="@+id/dock_osint_icon"
+                android:layout_width="24dp" android:layout_height="24dp"
+                android:src="@drawable/ic_routx_osint" />
+            <TextView android:id="@+id/dock_osint_label"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/routx_dock_osint" android:textSize="11sp"
                 android:textColor="#FFFFFFFF" />
         </LinearLayout>
 
