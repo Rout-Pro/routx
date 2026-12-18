@@ -248,7 +248,7 @@ final class TermuxInstaller {
     private static final String ROUTX_MOTD =
         "Welcome to RoutX!\n" +
         "\n" +
-        "Terminal + Kali Linux + KaliGPT, by Gyan.\n" +
+        "Terminal + Kali Linux + KaliGPT + OSINT, by Gyan.\n" +
         "Help: https://github.com/Rout-Pro/routx\n" +
         "\n" +
         "Working with packages:\n" +
@@ -259,6 +259,7 @@ final class TermuxInstaller {
         "Bottom dock:\n" +
         "  Linux   - one-tap Kali Linux install, then tap to open Kali.\n" +
         "  KaliGPT - one-tap KaliGPT install, add your own API key in the terminal.\n" +
+        "  OSINT   - public username profile finder (Sherlock), educational use only.\n" +
         "\n";
 
     /**
