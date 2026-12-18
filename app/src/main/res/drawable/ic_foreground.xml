@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="108dp"
+    android:width="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- RoutX mark: red prompt on black. Keep in sync with legacy PNG icons. -->
+    <path
+        android:fillColor="#FF2A2A"
+        android:pathData="M30,34 h8 l16,20 l-16,20 h-8 l16,-20 z" />
+    <path
+        android:fillColor="#FF2A2A"
+        android:pathData="M58,68 h22 v6 h-22 z" />
+</vector>
