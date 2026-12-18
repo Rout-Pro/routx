@@ -79,9 +79,9 @@ prompt_loop() { # prompt_loop label command-template-with-{}
 
 TITLE="$TOOL"; FALLBACK=""; WARN=""
 case "$TOOL" in
-    nixsint|webosint|helix|enola|userscanner|blackbird|mrholmes|recondog|ghosttrack|tookie|ipinfo)
+    nixsint|webosint|helix|enola|userscanner|blackbird|mrholmes|recondog|ghosttrack|tookie|ipinfo|aliens|cbhunter|oprecon|phonextract|phunter|phoneinfoga|userfinder|userrecon|tikosint)
         WARN="Public information only. Respect privacy: no harassment, no private data, no doxxing. A matching username is a lead, not proof of identity." ;;
-    nikto|sqlmap|httpx|subfinder)
+    nikto|sqlmap|httpx|subfinder|grim|webinfo|websift|subdump|reconng|gitghost)
         WARN="Own-system security testing only: test only websites/systems you own or have clear written permission to test." ;;
 esac
 
@@ -117,6 +117,24 @@ install_tool() {
         python)     apt_install python ;;
         php)        apt_install php ;;
         ubuntu)     apt_install proot-distro && proot-distro install ubuntu >> "$LOG" 2>&1 ;;
+        aliens)     FALLBACK="Sherlock (OSINT in dock)"; git_python_tool aliens https://github.com/arxhr007/Aliens_eye ;;
+        cbhunter)   FALLBACK="Sherlock (OSINT in dock)"; git_python_tool cbhunter https://github.com/ciberbrigada/cb-userhunter ;;
+        oprecon)    FALLBACK="IP Info / PhoneInfoga in OSINT"; git_python_tool oprecon https://github.com/AbirHasan2005/OPRecon ;;
+        phonextract) FALLBACK="PhoneInfoga in OSINT"; git_python_tool phonextract https://github.com/thakur2309/phonextract ;;
+        phunter)    FALLBACK="PhoneInfoga in OSINT"; git_python_tool phunter https://github.com/N0rz3/Phunter ;;
+        phoneinfoga) FALLBACK="PhoneXtract in OSINT"; apt_install phoneinfoga || go_install github.com/sundowndev/phoneinfoga@latest phoneinfoga ;;
+        userfinder) FALLBACK="Sherlock (OSINT in dock)"; git_tool userfinder https://github.com/mishakorzik/UserFinder ;;
+        userrecon)  FALLBACK="Sherlock (OSINT in dock)"; git_tool userrecon https://github.com/wishihab/userrecon ;;
+        tikosint)   FALLBACK="Sherlock (OSINT in dock)"; apt_install curl jq ;;
+        grim)       FALLBACK="WebOSINT in OSINT"; apt_install php && git_tool grim https://github.com/nanotech22/grim-website ;;
+        webinfo)    FALLBACK="DNS Lookup in Networking"; apt_install golang && go_install github.com/krishpranav/webinfo@latest webinfo ;;
+        websift)    FALLBACK="WebOSINT in OSINT"; git_tool websift https://github.com/s-r-e-e-r-a-j/WebSift ;;
+        subdump)    FALLBACK="Subfinder in Networking"; git_python_tool subdump https://github.com/HunxByts/SubDump ;;
+        reconng)    FALLBACK="ReconDog in OSINT"; git_python_tool reconng https://github.com/lanmaster53/recon-ng ;;
+        gitghost)   FALLBACK="gitleaks-style manual check of your own repo"; apt_install git ;;
+        apache)     apt_install apache2 ;;
+        encrypto)   FALLBACK="GnuPG in Utilities"; git_python_tool encrypto https://github.com/Cyber-Dioxide/Black-Encrypto ;;
+        jarvis)     apt_install termux-api || apt_install espeak ;;
         *) echo "Unknown tool: $TOOL"; exit 1 ;;
     esac
 }
@@ -160,5 +178,23 @@ case "$TOOL" in
     python)     python3 ;;
     php)        echo "[RoutX] PHP ready. Example: php -S localhost:8080"; php -v; bash ;;
     ubuntu)     proot-distro login ubuntu ;;
+    aliens)     (cd "$HOME/.routx/tools/aliens" && "$VENV/bin/python" aliens_eye.py 2>/dev/null || "$VENV/bin/python" *.py) ;;
+    cbhunter)   prompt_loop "Username to search" "(cd \"$HOME/.routx/tools/cbhunter\" && \"$VENV/bin/python\" cb-userhunter.py {} 2>/dev/null || \"$VENV/bin/python\" *.py {})" ;;
+    oprecon)    (cd "$HOME/.routx/tools/oprecon" && "$VENV/bin/python" OPRecon.py 2>/dev/null || "$VENV/bin/python" *.py) ;;
+    phonextract) prompt_loop "Phone number with country code" "(cd \"$HOME/.routx/tools/phonextract\" && \"$VENV/bin/python\" phonextract.py -n {} 2>/dev/null || \"$VENV/bin/python\" *.py {})" ;;
+    phunter)    (cd "$HOME/.routx/tools/phunter" && "$VENV/bin/python" phunter.py 2>/dev/null || "$VENV/bin/python" *.py) ;;
+    phoneinfoga) prompt_loop "Phone number with country code" "phoneinfoga scan -n {}" ;;
+    userfinder) (cd "$HOME/.routx/tools/userfinder" && bash UserFinder.sh 2>/dev/null || bash *.sh) ;;
+    userrecon)  (cd "$HOME/.routx/tools/userrecon" && bash userrecon.sh 2>/dev/null || bash *.sh) ;;
+    tikosint)   prompt_loop "TikTok username" "curl -s https://www.tiktok.com/@{} | grep -o '<title>[^<]*</title>' | head -1; echo '[RoutX] Public page title only. Open https://www.tiktok.com/@{} in browser for public profile.'" ;;
+    grim)       prompt_loop "Your own website URL" "php \"$HOME/.routx/tools/grim\"/*.php {} 2>/dev/null || echo '[RoutX] GRIM entry not found; use WebOSINT instead.'" ;;
+    webinfo)    prompt_loop "Your own website URL" "webinfo {}" ;;
+    websift)    (cd "$HOME/.routx/tools/websift" && bash websift.sh 2>/dev/null || bash *.sh) ;;
+    subdump)    prompt_loop "Your own domain" "(cd \"$HOME/.routx/tools/subdump\" && \"$VENV/bin/python\" subdump.py -d {} 2>/dev/null || \"$VENV/bin/python\" *.py -d {})" ;;
+    reconng)    (cd "$HOME/.routx/tools/reconng" && "$VENV/bin/python" recon-ng) ;;
+    gitghost)   prompt_loop "Your own GitHub repo URL" "rm -rf \"$HOME/.routx/gitghost-scan\"; git clone --depth 50 {} \"$HOME/.routx/gitghost-scan\" >>\"$LOG\" 2>&1 && grep -RInE '(api[_-]?key|secret|password|token)[[:space:]]*[:=]' \"$HOME/.routx/gitghost-scan\" --exclude-dir=.git | head -50; echo '[RoutX] Scan done. Review matches; rotate any real secret found.'" ;;
+    apache)     echo "[RoutX] Apache ready. Start: httpd  Stop: httpd -k stop  Site: $PREFIX/share/apache2/default-site/htdocs"; bash ;;
+    encrypto)   (cd "$HOME/.routx/tools/encrypto" && "$VENV/bin/python" *.py) ;;
+    jarvis)     echo "Welcome back, Gyan. RoutX is ready."; termux-tts-speak "Welcome back, Gyan. RoutX is ready." 2>/dev/null || espeak "Welcome back, Gyan. RoutX is ready." 2>/dev/null || true ;;
 esac
 echo "[RoutX] $TOOL closed."
