@@ -19,29 +19,50 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Build RoutX arm64 debug APK
+      # Stable release signing is mandatory: fail hard if any secret is
+      # missing. Never fall back to debug/test signing, or published
+      # updates will conflict with the installed app again.
+      - name: Decode stable signing keystore
+        env:
+          ROUTX_KEYSTORE_B64: ${{ secrets.ROUTX_KEYSTORE_B64 }}
+          ROUTX_KEYSTORE_PASSWORD: ${{ secrets.ROUTX_KEYSTORE_PASSWORD }}
+          ROUTX_KEY_ALIAS: ${{ secrets.ROUTX_KEY_ALIAS }}
+          ROUTX_KEY_PASSWORD: ${{ secrets.ROUTX_KEY_PASSWORD }}
+        run: |
+          for v in ROUTX_KEYSTORE_B64 ROUTX_KEYSTORE_PASSWORD ROUTX_KEY_ALIAS ROUTX_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "$v secret missing - refusing to build unsigned/debug"; exit 1; fi
+          done
+          echo "$ROUTX_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/routx-release.jks"
+          test -s "$RUNNER_TEMP/routx-release.jks"
+
+      - name: Build RoutX arm64 release APK (stable signed)
         env:
           TERMUX_PACKAGE_VARIANT: apt-android-7
-        run: bash gradlew assembleDebug
+          TERMUX_SPLIT_APKS_FOR_RELEASE_BUILDS: "1"
+          ROUTX_KEYSTORE_FILE: ${{ runner.temp }}/routx-release.jks
+          ROUTX_KEYSTORE_PASSWORD: ${{ secrets.ROUTX_KEYSTORE_PASSWORD }}
+          ROUTX_KEY_ALIAS: ${{ secrets.ROUTX_KEY_ALIAS }}
+          ROUTX_KEY_PASSWORD: ${{ secrets.ROUTX_KEY_PASSWORD }}
+        run: bash gradlew assembleRelease
 
       - name: Stage arm64 APK
         run: |
-          ls -la app/build/outputs/apk/debug/
-          cp app/build/outputs/apk/debug/*_arm64-v8a.apk RoutX-v1.0.1-arm64.apk
-          ls -la RoutX-v1.0.1-arm64.apk
-          sha256sum RoutX-v1.0.1-arm64.apk
+          ls -la app/build/outputs/apk/release/
+          cp app/build/outputs/apk/release/*_arm64-v8a.apk RoutX-v1.0.2-arm64.apk
+          ls -la RoutX-v1.0.2-arm64.apk
+          sha256sum RoutX-v1.0.2-arm64.apk
 
       - name: Upload arm64 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RoutX-v1.0.1-arm64
-          path: RoutX-v1.0.1-arm64.apk
+          name: RoutX-v1.0.2-arm64
+          path: RoutX-v1.0.2-arm64.apk
 
       - name: Publish permanent release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create store RoutX-v1.0.1-arm64.apk \
+          gh release view store >/dev/null 2>&1 || gh release create store \
             --title "RoutX" \
-            --notes "RoutX v1.0.1 (arm64) by Gyan. Based on Termux, GPLv3 only; terminal libraries Apache 2.0. Package stays com.termux (bootstrap paths hardcoded) - uninstall official Termux first if signature conflict." \
-            || gh release upload store RoutX-v1.0.1-arm64.apk --clobber
+            --notes "RoutX by Gyan. Based on Termux, GPLv3 only; terminal libraries Apache 2.0. Package stays com.termux (bootstrap paths hardcoded)."
+          gh release upload store RoutX-v1.0.2-arm64.apk --clobber
