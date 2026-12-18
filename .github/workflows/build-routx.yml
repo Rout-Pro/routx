@@ -53,7 +53,7 @@ jobs:
           sha256sum RoutX-v1.1.1-arm64.apk
 
       - name: Upload arm64 artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: RoutX-v1.1.1-arm64
           path: RoutX-v1.1.1-arm64.apk
