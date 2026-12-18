@@ -22,6 +22,14 @@ Lookup, Httpx, Subfinder, Cloudflared, Wget; Nikto and SQLMap (own-system
 testing only, with warnings); Bottom, GnuPG, Htop, Weather, Fastfetch,
 Neofetch, CMatrix, Lolcat; Python and PHP. Educational/public-information
 and own-system use only. **No phishing, bombing or brute-force tools.**
+Also added from the termuxcommands.com inventory: Aliens Eye, CB
+UserHunter, OPRecon, PhoneXtract, pHunter, PhoneInfoga, UserFinder,
+UserRecon, TikOSINT, GRIM, WebInfo, WebSift, Subdump, Recon-ng, GitGhost
+(own-repo secret scan), Apache, Black Encrypto and Jarvis Welcome.
+Excluded on purpose: Zphisher (phishing), TBomb (bombing), Joker/Hydra
+(brute force), CUPP/Pydictor (password wordlists), Hashcat (password
+cracking), LeakSearch (leaked passwords), Metasploit/PHP2Shell/DarkFly
+(exploitation/installer bundles) and spam tools.
 New tools are added as one entry in the `routxTools()` config list in
 `TermuxActivity` plus a case in `res/raw/routx_tool.sh`.
 
