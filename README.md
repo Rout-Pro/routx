@@ -2,6 +2,14 @@
 
 **RoutX by Gyan** — a black & red premium Android terminal and Linux environment.
 
+> **v1.0.2 (stable signing):** RoutX is now signed with one permanent release
+> key, so future updates install over the top. One time only: if updating
+> from v1.0.1 or older shows a package/signature conflict, uninstall the old
+> RoutX once, then install v1.0.2 (uninstalling removes the old terminal
+> home, including any Kali install inside it). v1.0.2 also repairs broken
+> `wget`/`libssl` before the Kali install, keeps package noise in a log,
+> and shows the Kali header on every Linux tap.
+
 ## RoutX dock: Terminal, Linux (Kali), KaliGPT, Settings
 
 - **Terminal** goes to your normal shell session. New installs and existing
