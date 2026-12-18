@@ -239,7 +239,11 @@
     <string name="routx_dock_terminal">Terminal</string>
     <string name="routx_dock_linux">Linux</string>
     <string name="routx_dock_kaligpt">KaliGPT</string>
+    <string name="routx_dock_osint">OSINT</string>
     <string name="routx_dock_settings">Settings</string>
+    <string name="routx_osint_install_title">Install OSINT tool?</string>
+    <string name="routx_osint_install_message">RoutX will install Sherlock (open-source, MIT, github.com/sherlock-project/sherlock) inside this terminal and ask for a username. It checks only whether that username has public profiles on social networks and websites. Educational use only: respect privacy, no harassment, no private data and no doxxing. A matching username is only a lead, not proof that accounts belong to the same person.</string>
+    <string name="routx_osint_install_confirm">Install OSINT</string>
     <string name="routx_kali_install_title">Install Kali Linux?</string>
     <string name="routx_kali_install_message">RoutX will automatically install Kali Linux (official Kali NetHunter Rootless, proot) inside this terminal. No root needed. It downloads the Kali Minimal image (several hundred MB, keep Wi-Fi on and free space ready), shows live progress in the terminal, and opens the Kali shell automatically when done. Android may ask for storage permission during setup. Later, tapping Linux opens Kali directly. Use Kali only for lawful, ethical security work on systems you own or may test.</string>
     <string name="routx_kali_install_confirm">Install Kali</string>
