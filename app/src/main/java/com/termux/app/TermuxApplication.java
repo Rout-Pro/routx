@@ -51,18 +51,18 @@ public class TermuxApplication extends Application {
         Error error = TermuxFileUtils.isTermuxFilesDirectoryAccessible(this, true, true);
         boolean isTermuxFilesDirectoryAccessible = error == null;
         if (isTermuxFilesDirectoryAccessible) {
-            Logger.logInfo(LOG_TAG, "Termux files directory is accessible");
+            Logger.logInfo(LOG_TAG, "RoutX files directory is accessible");
 
             error = TermuxFileUtils.isAppsTermuxAppDirectoryAccessible(true, true);
             if (error != null) {
-                Logger.logErrorExtended(LOG_TAG, "Create apps/termux-app directory failed\n" + error);
+                Logger.logErrorExtended(LOG_TAG, "Create RoutX apps directory failed\n" + error);
                 return;
             }
 
             // Setup termux-am-socket server
             TermuxAmSocketServer.setupTermuxAmSocketServer(context);
         } else {
-            Logger.logErrorExtended(LOG_TAG, "Termux files directory is not accessible\n" + error);
+            Logger.logErrorExtended(LOG_TAG, "RoutX files directory is not accessible\n" + error);
         }
 
         // Init TermuxShellEnvironment constants and caches after everything has been setup including termux-am-socket server
