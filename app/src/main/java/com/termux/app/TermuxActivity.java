@@ -71,6 +71,8 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.viewpager.widget.ViewPager;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
@@ -727,13 +729,37 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         }
     }
 
+    /** Copy a bundled RoutX shell script (res/raw) to ~/.routx/, refreshed every tap. */
+    private boolean routxWriteScript(int rawResId, String fileName) {
+        try {
+            File dir = new File(TermuxConstants.TERMUX_HOME_DIR, ".routx");
+            if (!dir.isDirectory() && !dir.mkdirs()) return false;
+            File out = new File(dir, fileName);
+            try (InputStream in = getResources().openRawResource(rawResId);
+                 FileOutputStream fos = new FileOutputStream(out)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) != -1) fos.write(buffer, 0, read);
+            }
+            //noinspection ResultOfMethodCallIgnored
+            out.setExecutable(true, true);
+            return true;
+        } catch (Exception e) {
+            Logger.logError("RoutX", "Failed to write script " + fileName + ": " + e.getMessage());
+            return false;
+        }
+    }
+
     private boolean routxIsKaliInstalled() {
         File bin = TermuxConstants.TERMUX_BIN_PREFIX_DIR;
         File home = TermuxConstants.TERMUX_HOME_DIR;
-        return new File(bin, "nethunter").exists()
-            || new File(bin, "nh").exists()
-            || new File(home, "kali-arm64").isDirectory()
+        boolean launcher = new File(bin, "nethunter").exists()
+            || new File(bin, "nh").exists();
+        boolean rootfs = new File(home, "kali-arm64").isDirectory()
             || new File(home, "kali-armhf").isDirectory();
+        // Both are required: a leftover partial rootfs directory alone must
+        // not count as installed (the installer script recreates it).
+        return launcher && rootfs;
     }
 
     private void routxOpenLinux() {
@@ -742,24 +768,26 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             return;
         }
         if (routxIsKaliInstalled()) {
-            // Already installed: open the Kali shell directly, no dialog.
-            routxOpenSession(ROUTX_SESSION_KALI, "nh");
+            // Already installed: Kali header + shell directly, no dialog.
+            routxWriteScript(R.raw.routx_kali_launch, "kali-launch.sh");
+            routxOpenSession(ROUTX_SESSION_KALI, "bash ~/.routx/kali-launch.sh");
             return;
         }
-        // First time: one clear confirmation, then fully automatic install.
-        // Official Kali NetHunter Rootless method (kali.org/docs/nethunter/
-        // nethunter-rootless): storage setup, wget, official installer script,
-        // then auto-launch the Kali shell in the same session. The installer's
-        // image-choice prompt is auto-answered with "2" (Kali Minimal).
+        // First time (or partial install): one clear confirmation, then the
+        // bundled install script repairs base packages (pkg update/upgrade,
+        // openssl/wget/curl verified actually executing, reinstall + curl/
+        // python fallbacks), downloads and runs the OFFICIAL Kali
+        // NetHunter Rootless installer unmodified (Kali Minimal
+        // auto-answered), verifies the nh launcher, and opens Kali with
+        // its header in the same session.
         new AlertDialog.Builder(this)
             .setTitle(R.string.routx_kali_install_title)
             .setMessage(R.string.routx_kali_install_message)
-            .setPositiveButton(R.string.routx_kali_install_confirm, (dialog, which) ->
-                routxOpenSession(ROUTX_SESSION_KALI,
-                    "termux-setup-storage; pkg install -y wget && "
-                    + "wget -O install-nethunter-termux https://offs.ec/2MceZWr && "
-                    + "chmod +x install-nethunter-termux && "
-                    + "(printf '2\\n' | ./install-nethunter-termux && nh) || echo 'RoutX: Kali install did not finish. Check internet and free space, close this session, then tap Linux to retry.'"))
+            .setPositiveButton(R.string.routx_kali_install_confirm, (dialog, which) -> {
+                routxWriteScript(R.raw.routx_kali_launch, "kali-launch.sh");
+                routxWriteScript(R.raw.routx_kali_install, "kali-install.sh");
+                routxOpenSession(ROUTX_SESSION_KALI, "bash ~/.routx/kali-install.sh");
+            })
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     }
@@ -784,11 +812,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         new AlertDialog.Builder(this)
             .setTitle(R.string.routx_kaligpt_install_title)
             .setMessage(R.string.routx_kaligpt_install_message)
-            .setPositiveButton(R.string.routx_kaligpt_install_confirm, (dialog, which) ->
-                routxOpenSession(ROUTX_SESSION_KALIGPT,
-                    "pkg install -y curl && "
-                    + "curl -sL https://raw.githubusercontent.com/SudoHopeX/KaliGPT/refs/heads/hackerx/install.sh | bash && "
-                    + "(bash kaligptinstaller.sh && (kaligpt --setup-keys; kaligpt)) || echo 'RoutX: KaliGPT install did not finish. Check internet, close this session, then tap KaliGPT to retry.'"))
+            .setPositiveButton(R.string.routx_kaligpt_install_confirm, (dialog, which) -> {
+                routxWriteScript(R.raw.routx_kaligpt_install, "kaligpt-install.sh");
+                routxOpenSession(ROUTX_SESSION_KALIGPT, "bash ~/.routx/kaligpt-install.sh");
+            })
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     }
