@@ -1,0 +1,47 @@
+name: Build RoutX
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v4
+
+      - name: Setup java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Build RoutX arm64 debug APK
+        env:
+          TERMUX_PACKAGE_VARIANT: apt-android-7
+        run: bash gradlew assembleDebug
+
+      - name: Stage arm64 APK
+        run: |
+          ls -la app/build/outputs/apk/debug/
+          cp app/build/outputs/apk/debug/*_arm64-v8a.apk RoutX-v1.0.0-arm64.apk
+          ls -la RoutX-v1.0.0-arm64.apk
+          sha256sum RoutX-v1.0.0-arm64.apk
+
+      - name: Upload arm64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoutX-v1.0.0-arm64
+          path: RoutX-v1.0.0-arm64.apk
+
+      - name: Publish permanent release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create store RoutX-v1.0.0-arm64.apk \
+            --title "RoutX" \
+            --notes "RoutX v1.0.0 (arm64) by Gyan. Based on Termux, GPLv3 only; terminal libraries Apache 2.0. Package stays com.termux (bootstrap paths hardcoded) - uninstall official Termux first if signature conflict." \
+            || gh release upload store RoutX-v1.0.0-arm64.apk --clobber
