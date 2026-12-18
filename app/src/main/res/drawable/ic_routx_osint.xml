@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RoutX OSINT mark: red magnifier over a public profile silhouette. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M20,8 a7,7 0 1,0 0.1,0 Z M8,38 C8,30 14,25 20,25 C26,25 32,30 32,38 Z"/>
+    <path android:strokeColor="#FF2A2A" android:strokeWidth="4"
+        android:fillColor="#00000000"
+        android:pathData="M29,29 m-11,0 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0"/>
+    <path android:strokeColor="#FF2A2A" android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M37,37 L45,45"/>
+</vector>
