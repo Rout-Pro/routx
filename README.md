@@ -10,6 +10,11 @@
 > `wget`/`libssl` before the Kali install, keeps package noise in a log,
 > and shows the Kali header on every Linux tap.
 
+Tap the small **Tools** button on the left edge to open the Tools sidebar:
+every tool is listed with its installed status, and tapping one installs it
+automatically the first time and runs it in the terminal. New tools are added
+as one entry in the `routxTools()` config list in `TermuxActivity`.
+
 ## RoutX dock: Terminal, Linux (Kali), KaliGPT, OSINT, Settings
 
 - **Terminal** goes to your normal shell session. New installs and existing
