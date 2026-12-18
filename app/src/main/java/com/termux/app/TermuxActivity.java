@@ -10,7 +10,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.net.Uri;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.IBinder;
 import android.view.ContextMenu;
 import android.view.ContextMenu.ContextMenuInfo;
@@ -24,6 +27,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ListView;
 import android.widget.RelativeLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.termux.R;
@@ -50,6 +54,7 @@ import com.termux.shared.termux.extrakeys.ExtraKeysView;
 import com.termux.shared.termux.interact.TextInputDialogUtils;
 import com.termux.shared.logger.Logger;
 import com.termux.shared.termux.TermuxUtils;
+import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.shared.termux.settings.properties.TermuxAppSharedProperties;
 import com.termux.shared.termux.theme.TermuxThemeUtils;
 import com.termux.shared.theme.NightMode;
@@ -65,7 +70,10 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.viewpager.widget.ViewPager;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * A terminal emulator activity.
@@ -250,6 +258,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         setNewSessionButtonView();
 
         setToggleKeyboardView();
+
+        setRoutxDockView();
 
         registerForContextMenu(mTerminalView);
 
@@ -597,6 +607,179 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
 
 
+
+
+    // ---------------------------------------------------------------------
+    // RoutX bottom dock: Terminal / Linux (Kali NetHunter Rootless) /
+    // KaliGPT (upstream installer, not bundled) / Settings.
+    // ---------------------------------------------------------------------
+
+    private static final String ROUTX_SESSION_TERMINAL = "Terminal";
+    private static final String ROUTX_SESSION_KALI = "Kali Linux";
+    private static final String ROUTX_SESSION_KALIGPT = "KaliGPT";
+    private static final int ROUTX_RED = Color.parseColor("#FF2A2A");
+
+    private void setRoutxDockView() {
+        findViewById(R.id.dock_terminal).setOnClickListener(v -> {
+            routxDockSelect(R.id.dock_terminal_label);
+            routxOpenSession(ROUTX_SESSION_TERMINAL, null);
+        });
+        findViewById(R.id.dock_linux).setOnClickListener(v -> {
+            routxDockSelect(R.id.dock_linux_label);
+            routxOpenLinux();
+        });
+        findViewById(R.id.dock_kaligpt).setOnClickListener(v -> {
+            routxDockSelect(R.id.dock_kaligpt_label);
+            routxOpenKaliGpt();
+        });
+        findViewById(R.id.dock_settings).setOnClickListener(v -> {
+            routxDockSelect(R.id.dock_settings_label);
+            ActivityUtils.startActivity(this, new Intent(this, SettingsActivity.class));
+        });
+    }
+
+    private void routxDockSelect(int selectedLabelId) {
+        int[] labels = {R.id.dock_terminal_label, R.id.dock_linux_label,
+            R.id.dock_kaligpt_label, R.id.dock_settings_label};
+        for (int id : labels) {
+            TextView label = findViewById(id);
+            if (label != null) label.setTextColor(id == selectedLabelId ? ROUTX_RED : Color.WHITE);
+        }
+    }
+
+    /** Find a still-running session with the given name, or null. */
+    private TerminalSession routxFindSession(String name) {
+        if (mTermuxService == null) return null;
+        List<TermuxSession> sessions = mTermuxService.getTermuxSessions();
+        if (sessions == null) return null;
+        for (TermuxSession termuxSession : sessions) {
+            TerminalSession session = termuxSession.getTerminalSession();
+            if (session != null && name.equals(session.mSessionName) && session.isRunning())
+                return session;
+        }
+        return null;
+    }
+
+    /**
+     * Switch to the named session if it is already running; otherwise create it
+     * and, when command is non-null, type the command into it automatically
+     * once its shell is up (visible in the terminal = live progress).
+     */
+    private void routxOpenSession(String name, String command) {
+        if (mTermuxService == null || mTermuxTerminalSessionActivityClient == null) {
+            showToast(getString(R.string.routx_dock_service_not_ready), true);
+            return;
+        }
+        getDrawer().closeDrawers();
+        TerminalSession existing = routxFindSession(name);
+        if (existing != null) {
+            mTermuxTerminalSessionActivityClient.setCurrentSession(existing);
+            if (mTerminalView != null) mTerminalView.requestFocus();
+            return;
+        }
+        if (ROUTX_SESSION_TERMINAL.equals(name)) {
+            // Plain terminal: reuse the current session if one is already open.
+            TerminalSession current = getCurrentSession();
+            if (current != null && current.isRunning()
+                    && !ROUTX_SESSION_KALI.equals(current.mSessionName)
+                    && !ROUTX_SESSION_KALIGPT.equals(current.mSessionName)) {
+                if (mTerminalView != null) mTerminalView.requestFocus();
+                return;
+            }
+        }
+        String workingDirectory = mProperties != null
+            ? mProperties.getDefaultWorkingDirectory()
+            : TermuxConstants.TERMUX_HOME_DIR_PATH;
+        TermuxSession newTermuxSession = mTermuxService.createTermuxSession(
+            null, null, null, workingDirectory, false, name);
+        if (newTermuxSession == null) {
+            showToast(getString(R.string.routx_dock_service_not_ready), true);
+            return;
+        }
+        TerminalSession newSession = newTermuxSession.getTerminalSession();
+        mTermuxTerminalSessionActivityClient.setCurrentSession(newSession);
+        if (mTerminalView != null) mTerminalView.requestFocus();
+        if (command != null) routxTypeCommand(newSession, command, 0);
+    }
+
+    /** Type a command into a fresh session, retrying until its shell process is running. */
+    private void routxTypeCommand(TerminalSession session, String command, int attempt) {
+        if (session == null || attempt > 20) return;
+        if (session.isRunning()) {
+            byte[] data = (command + "\n").getBytes(StandardCharsets.UTF_8);
+            session.write(data, 0, data.length);
+        } else {
+            new Handler(Looper.getMainLooper()).postDelayed(
+                () -> routxTypeCommand(session, command, attempt + 1), 500);
+        }
+    }
+
+    private boolean routxIsKaliInstalled() {
+        File bin = TermuxConstants.TERMUX_BIN_PREFIX_DIR;
+        File home = TermuxConstants.TERMUX_HOME_DIR;
+        return new File(bin, "nethunter").exists()
+            || new File(bin, "nh").exists()
+            || new File(home, "kali-arm64").isDirectory()
+            || new File(home, "kali-armhf").isDirectory()
+            || new File(home, ".kali").exists();
+    }
+
+    private void routxOpenLinux() {
+        if (routxFindSession(ROUTX_SESSION_KALI) != null) {
+            routxOpenSession(ROUTX_SESSION_KALI, null);
+            return;
+        }
+        if (routxIsKaliInstalled()) {
+            // Already installed: open the Kali shell directly, no dialog.
+            routxOpenSession(ROUTX_SESSION_KALI, "nh");
+            return;
+        }
+        // First time: one clear confirmation, then fully automatic install.
+        // Official Kali NetHunter Rootless method (kali.org/docs/nethunter/
+        // nethunter-rootless): storage setup, wget, official installer script,
+        // then auto-launch the Kali shell in the same session. The installer's
+        // image-choice prompt is auto-answered with "2" (Kali Minimal).
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.routx_kali_install_title)
+            .setMessage(R.string.routx_kali_install_message)
+            .setPositiveButton(R.string.routx_kali_install_confirm, (dialog, which) ->
+                routxOpenSession(ROUTX_SESSION_KALI,
+                    "termux-setup-storage; pkg install -y wget && "
+                    + "wget -O install-nethunter-termux https://offs.ec/2MceZWr && "
+                    + "chmod +x install-nethunter-termux && "
+                    + "printf '2\\n' | ./install-nethunter-termux && nh"))
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    private boolean routxIsKaliGptInstalled() {
+        return new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR, "kaligpt").exists();
+    }
+
+    private void routxOpenKaliGpt() {
+        if (routxFindSession(ROUTX_SESSION_KALIGPT) != null) {
+            routxOpenSession(ROUTX_SESSION_KALIGPT, null);
+            return;
+        }
+        if (routxIsKaliGptInstalled()) {
+            routxOpenSession(ROUTX_SESSION_KALIGPT, "kaligpt");
+            return;
+        }
+        // KaliGPT by Krishna Dwivedi | SudoHopeX, SudoHopeX Non-Commercial
+        // Software License 2025. Not bundled in RoutX: the official upstream
+        // installer is fetched at runtime. No sudo (Termux has none); the user
+        // enters their own API key in the terminal during --setup-keys.
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.routx_kaligpt_install_title)
+            .setMessage(R.string.routx_kaligpt_install_message)
+            .setPositiveButton(R.string.routx_kaligpt_install_confirm, (dialog, which) ->
+                routxOpenSession(ROUTX_SESSION_KALIGPT,
+                    "pkg install -y curl && "
+                    + "curl -sL https://raw.githubusercontent.com/SudoHopeX/KaliGPT/refs/heads/hackerx/install.sh | bash && "
+                    + "bash kaligptinstaller.sh && kaligpt --setup-keys; kaligpt"))
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
 
     @SuppressLint("RtlHardcoded")
     @Override
