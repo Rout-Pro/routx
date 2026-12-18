@@ -43,8 +43,8 @@ android {
     defaultConfig {
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
-        versionCode 1001
-        versionName "1.0.1"
+        versionCode 1002
+        versionName "1.0.2"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
@@ -84,10 +84,24 @@ android {
             storePassword 'xrj45yWGLbsO7W0v'
             keyPassword 'xrj45yWGLbsO7W0v'
         }
+        // RoutX stable release signing: keystore + passwords come only from
+        // CI secrets (env), never from the repo. The workflow fails before
+        // building if any secret is missing - there is no debug fallback,
+        // so every published RoutX update installs over the previous one.
+        release {
+            def routxKeystore = System.getenv("ROUTX_KEYSTORE_FILE")
+            if (routxKeystore) {
+                storeFile file(routxKeystore)
+                storePassword System.getenv("ROUTX_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ROUTX_KEY_ALIAS")
+                keyPassword System.getenv("ROUTX_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled true
             shrinkResources false // Reproducible builds
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
