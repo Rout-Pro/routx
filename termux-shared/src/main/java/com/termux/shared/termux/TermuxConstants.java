@@ -1128,7 +1128,7 @@ public final class TermuxConstants {
         public static final class RUN_COMMAND_SERVICE {
 
             /** Termux RUN_COMMAND Intent help url */
-            public static final String RUN_COMMAND_API_HELP_URL = TERMUX_GITHUB_WIKI_REPO_URL + "/RUN_COMMAND-Intent"; // Default: "https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent"
+            public static final String RUN_COMMAND_API_HELP_URL = TERMUX_GITHUB_REPO_URL; // Default: "https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent"
 
 
             /** Intent action to execute command with RUN_COMMAND_SERVICE */
