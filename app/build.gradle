@@ -43,8 +43,8 @@ android {
     defaultConfig {
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
-        versionCode 1000
-        versionName "1.0.0"
+        versionCode 1001
+        versionName "1.0.1"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
@@ -53,12 +53,12 @@ android {
 
         manifestPlaceholders.TERMUX_PACKAGE_NAME = "com.termux"
         manifestPlaceholders.TERMUX_APP_NAME = "RoutX"
-        manifestPlaceholders.TERMUX_API_APP_NAME = "Termux:API"
-        manifestPlaceholders.TERMUX_BOOT_APP_NAME = "Termux:Boot"
-        manifestPlaceholders.TERMUX_FLOAT_APP_NAME = "Termux:Float"
-        manifestPlaceholders.TERMUX_STYLING_APP_NAME = "Termux:Styling"
-        manifestPlaceholders.TERMUX_TASKER_APP_NAME = "Termux:Tasker"
-        manifestPlaceholders.TERMUX_WIDGET_APP_NAME = "Termux:Widget"
+        manifestPlaceholders.TERMUX_API_APP_NAME = "RoutX:API"
+        manifestPlaceholders.TERMUX_BOOT_APP_NAME = "RoutX:Boot"
+        manifestPlaceholders.TERMUX_FLOAT_APP_NAME = "RoutX:Float"
+        manifestPlaceholders.TERMUX_STYLING_APP_NAME = "RoutX:Styling"
+        manifestPlaceholders.TERMUX_TASKER_APP_NAME = "RoutX:Tasker"
+        manifestPlaceholders.TERMUX_WIDGET_APP_NAME = "RoutX:Widget"
 
         externalNativeBuild {
             ndkBuild {
