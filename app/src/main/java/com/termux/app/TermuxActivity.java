@@ -625,6 +625,12 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     private static final int ROUTX_RED = Color.parseColor("#FF2A2A");
 
     private void setRoutxDockView() {
+        EditText toolsSearch = findViewById(R.id.routx_tools_search);
+        if (toolsSearch != null) toolsSearch.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
+            public void onTextChanged(CharSequence c, int a, int b, int d) { routxRefreshToolsSidebar(); }
+            public void afterTextChanged(android.text.Editable e) {}
+        });
         View toolsButton = findViewById(R.id.routx_tools_button);
         if (toolsButton != null) toolsButton.setOnClickListener(v -> {
             routxRefreshToolsSidebar();
@@ -867,39 +873,83 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     // installed check, tap action); list, status and tap-to-install/run
     // behaviour come for free.
     private static final class RoutxTool {
-        final String name; final String description; final int iconRes;
+        final String category; final String name; final String description; final int iconRes;
         final java.util.function.BooleanSupplier installed; final Runnable open;
-        RoutxTool(String name, String description, int iconRes,
+        RoutxTool(String category, String name, String description, int iconRes,
                   java.util.function.BooleanSupplier installed, Runnable open) {
-            this.name = name; this.description = description; this.iconRes = iconRes;
-            this.installed = installed; this.open = open;
+            this.category = category; this.name = name; this.description = description;
+            this.iconRes = iconRes; this.installed = installed; this.open = open;
         }
     }
 
+    private RoutxTool routxGenericTool(String category, String id, String name, String desc, int icon) {
+        return new RoutxTool(category, name, desc, icon,
+            () -> new File(TermuxConstants.TERMUX_HOME_DIR,
+                ".routx/tools/" + id + ".installed").exists(),
+            () -> routxOpenGenericTool(id, name));
+    }
+
+    private void routxOpenGenericTool(String id, String sessionName) {
+        if (routxFindSession(sessionName) != null) {
+            routxOpenSession(sessionName, null);
+            return;
+        }
+        routxWriteScript(R.raw.routx_tool, "tool.sh");
+        routxOpenSession(sessionName, "bash ~/.routx/tool.sh " + id);
+    }
+
     private List<RoutxTool> routxTools() {
+        int osint = R.drawable.ic_routx_osint;
+        int net = R.drawable.ic_routx_network;
+        int util = R.drawable.ic_routx_tools;
         return Arrays.asList(
-            new RoutxTool("Kali Linux", "NetHunter Rootless, no root",
+            new RoutxTool("Linux", "Kali Linux", "NetHunter Rootless, no root",
                 R.drawable.ic_routx_linux, this::routxIsKaliInstalled, this::routxOpenLinux),
-            new RoutxTool("KaliGPT", "AI security assistant, your own API key",
+            new RoutxTool("Linux", "KaliGPT", "AI security assistant, your own API key",
                 R.drawable.ic_routx_kaligpt, this::routxIsKaliGptInstalled, this::routxOpenKaliGpt),
-            new RoutxTool("OSINT", "Sherlock public username finder, educational use",
-                R.drawable.ic_routx_osint, this::routxIsOsintInstalled, this::routxOpenOsint),
-            new RoutxTool("Nmap", "Port scan your own network",
-                R.drawable.ic_routx_network,
+            routxGenericTool("Linux", "ubuntu", "Ubuntu", "Ubuntu via proot-distro, no root", R.drawable.ic_routx_linux),
+            new RoutxTool("OSINT", "Sherlock", "Public username finder, educational use",
+                osint, this::routxIsOsintInstalled, this::routxOpenOsint),
+            routxGenericTool("OSINT", "nixsint", "NixSINT", "Username search across 600+ sites", osint),
+            routxGenericTool("OSINT", "webosint", "WebOSINT", "Passive domain intelligence", osint),
+            routxGenericTool("OSINT", "ipinfo", "IP Info", "Public IP address information", osint),
+            routxGenericTool("OSINT", "helix", "Helix", "Verified username OSINT", osint),
+            routxGenericTool("OSINT", "enola", "Enola", "Fast username hunting (Go)", osint),
+            routxGenericTool("OSINT", "userscanner", "User-Scanner", "Username presence across sites", osint),
+            routxGenericTool("OSINT", "blackbird", "Blackbird", "Username search, 600+ platforms", osint),
+            routxGenericTool("OSINT", "mrholmes", "Mr.Holmes", "Username, phone and domain info", osint),
+            routxGenericTool("OSINT", "recondog", "ReconDog", "Reconnaissance toolkit", osint),
+            routxGenericTool("OSINT", "ghosttrack", "GhostTrack", "IP, phone and username lookup", osint),
+            routxGenericTool("OSINT", "tookie", "Tookie-OSINT", "Social accounts from a username", osint),
+            new RoutxTool("Networking", "Nmap", "Port scan your own network", net,
                 () -> routxBinExists("nmap"), () -> routxOpenNetTool("nmap", "Nmap")),
-            new RoutxTool("Netcat", "Check a TCP host and port",
-                R.drawable.ic_routx_network,
+            new RoutxTool("Networking", "Netcat", "Check a TCP host and port", net,
                 () -> routxBinExists("nc"), () -> routxOpenNetTool("netcat", "Netcat")),
-            new RoutxTool("Ping", "Check if a host replies",
-                R.drawable.ic_routx_network,
+            new RoutxTool("Networking", "Ping", "Check if a host replies", net,
                 () -> routxBinExists("ping"), () -> routxOpenNetTool("ping", "Ping")),
-            new RoutxTool("Traceroute", "See the path to a host",
-                R.drawable.ic_routx_network,
+            new RoutxTool("Networking", "Traceroute", "See the path to a host", net,
                 () -> routxBinExists("traceroute"), () -> routxOpenNetTool("traceroute", "Traceroute")),
-            new RoutxTool("RustScan", "Fast port scan (Nmap fallback if unavailable)",
-                R.drawable.ic_routx_network,
-                () -> routxBinExists("rustscan"), () -> routxOpenNetTool("rustscan", "RustScan"))
-            // Add future reel/link tools here, one entry each.
+            new RoutxTool("Networking", "RustScan", "Fast port scan (Nmap fallback if unavailable)", net,
+                () -> routxBinExists("rustscan"), () -> routxOpenNetTool("rustscan", "RustScan")),
+            routxGenericTool("Networking", "dns", "DNS Lookup", "A, MX and TXT records", net),
+            routxGenericTool("Networking", "httpx", "Httpx", "Probe your own websites", net),
+            routxGenericTool("Networking", "subfinder", "Subfinder", "Subdomains of your own domain", net),
+            routxGenericTool("Networking", "cloudflared", "Cloudflared", "Cloudflare Tunnel client", net),
+            routxGenericTool("Networking", "wget", "Wget", "Download files from a URL", net),
+            routxGenericTool("Security (own system)", "nikto", "Nikto", "Web server scan, your own site only", net),
+            routxGenericTool("Security (own system)", "sqlmap", "SQLMap", "SQL injection test, your own app only", net),
+            routxGenericTool("Utilities", "bottom", "Bottom", "System monitor (btm)", util),
+            routxGenericTool("Utilities", "gnupg", "GnuPG", "Encrypt and sign files", util),
+            routxGenericTool("Utilities", "htop", "Htop", "Process viewer", util),
+            routxGenericTool("Utilities", "weather", "Weather", "City weather in terminal", util),
+            routxGenericTool("Utilities", "fastfetch", "Fastfetch", "System information display", util),
+            routxGenericTool("Utilities", "neofetch", "Neofetch", "System information display", util),
+            routxGenericTool("Utilities", "cmatrix", "CMatrix", "Matrix rain in terminal", util),
+            routxGenericTool("Utilities", "lolcat", "Lolcat", "Rainbow text", util),
+            routxGenericTool("Programming", "python", "Python", "Python 3 interpreter", util),
+            routxGenericTool("Programming", "php", "PHP", "PHP interpreter and server", util)
+            // Add future reel/link tools here, one entry each. No phishing,
+            // bombing or brute-force tools.
         );
     }
 
@@ -924,7 +974,24 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         LinearLayout list = findViewById(R.id.routx_tools_list);
         if (list == null) return;
         list.removeAllViews();
+        EditText searchView = findViewById(R.id.routx_tools_search);
+        String query = searchView == null ? "" :
+            searchView.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
+        String lastCategory = null;
         for (RoutxTool tool : routxTools()) {
+            if (!query.isEmpty()
+                && !tool.name.toLowerCase(java.util.Locale.ROOT).contains(query)
+                && !tool.description.toLowerCase(java.util.Locale.ROOT).contains(query)
+                && !tool.category.toLowerCase(java.util.Locale.ROOT).contains(query)) continue;
+            if (!tool.category.equals(lastCategory)) {
+                lastCategory = tool.category;
+                TextView header = new TextView(this);
+                header.setText(tool.category.toUpperCase(java.util.Locale.ROOT));
+                header.setTextColor(ROUTX_RED); header.setTextSize(13);
+                header.setTypeface(header.getTypeface(), android.graphics.Typeface.BOLD);
+                header.setPadding(routxDp(4), routxDp(14), routxDp(4), routxDp(8));
+                list.addView(header);
+            }
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
