@@ -10,10 +10,20 @@
 > `wget`/`libssl` before the Kali install, keeps package noise in a log,
 > and shows the Kali header on every Linux tap.
 
-Tap the small **Tools** button on the left edge to open the Tools sidebar:
-every tool is listed with its installed status, and tapping one installs it
-automatically the first time and runs it in the terminal. New tools are added
-as one entry in the `routxTools()` config list in `TermuxActivity`.
+Tap the small **Tools** button on the left edge to open the searchable,
+categorized **Tools sidebar** (Linux, OSINT, Networking, Security (own
+system), Utilities, Programming): every tool is listed with its installed
+status, and tapping one installs it automatically the first time (official
+packages/repos at runtime, not bundled) and runs it in the terminal.
+Included: Kali, KaliGPT, Ubuntu (proot-distro); Sherlock, NixSINT, WebOSINT,
+IP Info, Helix, Enola, User-Scanner, Blackbird, Mr.Holmes, ReconDog,
+GhostTrack, Tookie-OSINT; Nmap, Netcat, Ping, Traceroute, RustScan, DNS
+Lookup, Httpx, Subfinder, Cloudflared, Wget; Nikto and SQLMap (own-system
+testing only, with warnings); Bottom, GnuPG, Htop, Weather, Fastfetch,
+Neofetch, CMatrix, Lolcat; Python and PHP. Educational/public-information
+and own-system use only. **No phishing, bombing or brute-force tools.**
+New tools are added as one entry in the `routxTools()` config list in
+`TermuxActivity` plus a case in `res/raw/routx_tool.sh`.
 
 ## RoutX dock: Terminal, Linux (Kali), KaliGPT, OSINT, Settings
 
