@@ -636,6 +636,16 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             routxRefreshToolsSidebar();
             getDrawer().openDrawer(Gravity.END);
         });
+        routxRefreshSuggestions();
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            private String lastContext = "";
+            public void run() {
+                TerminalSession cur = getCurrentSession();
+                String ctx = cur == null || cur.mSessionName == null ? "" : cur.mSessionName;
+                if (!ctx.equals(lastContext)) { lastContext = ctx; routxRefreshSuggestions(); }
+                new Handler(Looper.getMainLooper()).postDelayed(this, 1500);
+            }
+        }, 1500);
         findViewById(R.id.dock_terminal).setOnClickListener(v -> {
             routxDockSelect(R.id.dock_terminal_label);
             routxOpenSession(ROUTX_SESSION_TERMINAL, null);
@@ -656,6 +666,83 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             routxDockSelect(R.id.dock_settings_label);
             ActivityUtils.startActivity(this, new Intent(this, SettingsActivity.class));
         });
+    }
+
+
+    // Command suggestion chips above the dock: context (Terminal/Kali/
+    // KaliGPT/tool session) + recent shell history. Tap inserts the command
+    // into the terminal; complete commands run immediately, commands that
+    // need an argument are inserted with a trailing space ready to type.
+    private void routxRefreshSuggestions() {
+        LinearLayout row = findViewById(R.id.routx_suggest_row);
+        if (row == null) return;
+        row.removeAllViews();
+        TerminalSession cur = getCurrentSession();
+        String ctx = cur == null || cur.mSessionName == null ? "Terminal" : cur.mSessionName;
+        java.util.LinkedHashMap<String, Boolean> cmds = new java.util.LinkedHashMap<>();
+        if (ROUTX_SESSION_KALI.equals(ctx)) {
+            cmds.put("whoami", true); cmds.put("id", true); cmds.put("pwd", true);
+            cmds.put("ls -la", true); cmds.put("ip a", true);
+            cmds.put("apt update", true); cmds.put("apt install ", false);
+            cmds.put("cd ", false); cmds.put("clear", true); cmds.put("exit", true);
+        } else if (ROUTX_SESSION_KALIGPT.equals(ctx)) {
+            cmds.put("kaligpt", true); cmds.put("kaligpt --help", true);
+            cmds.put("kaligpt --setup-keys", true); cmds.put("clear", true);
+        } else if (ROUTX_SESSION_OSINT.equals(ctx) || "PhoneScope".equals(ctx)
+                || "PhoneInfoga".equals(ctx)) {
+            cmds.put("q", true);
+        } else if (!ROUTX_SESSION_TERMINAL.equals(ctx)) {
+            // A tool session: quit prompt, clear, help-style next steps.
+            cmds.put("q", true); cmds.put("--help", true); cmds.put("clear", true);
+        } else {
+            cmds.put("ls", true); cmds.put("pwd", true); cmds.put("cd ", false);
+            cmds.put("cd ..", true); cmds.put("clear", true);
+            cmds.put("pkg update", true); cmds.put("pkg install ", false);
+            cmds.put("pkg search ", false); cmds.put("python3 ", false);
+            cmds.put("nh", true); cmds.put("history", true);
+        }
+        // Recent history (unique, newest first, max 5) as insert-only chips.
+        try {
+            File hist = new File(TermuxConstants.TERMUX_HOME_DIR, ".bash_history");
+            if (hist.isFile()) {
+                List<String> lines = java.nio.file.Files.readAllLines(hist.toPath());
+                java.util.HashSet<String> seen = new java.util.HashSet<>(cmds.keySet());
+                int added = 0;
+                for (int i = lines.size() - 1; i >= 0 && added < 5; i--) {
+                    String line = lines.get(i).trim();
+                    if (line.isEmpty() || line.length() > 60 || !seen.add(line)) continue;
+                    cmds.put(line, false); added++;
+                }
+            }
+        } catch (Exception ignored) {}
+        for (java.util.Map.Entry<String, Boolean> e : cmds.entrySet()) {
+            TextView chip = new TextView(this);
+            chip.setText(e.getKey().trim());
+            chip.setTextColor(Color.WHITE); chip.setTextSize(13);
+            chip.setSingleLine(true);
+            chip.setPadding(routxDp(14), routxDp(7), routxDp(14), routxDp(7));
+            android.graphics.drawable.GradientDrawable bg =
+                new android.graphics.drawable.GradientDrawable();
+            bg.setColor(Color.parseColor("#FF161616"));
+            bg.setCornerRadius(routxDp(18));
+            bg.setStroke(routxDp(1), Color.parseColor("#FF3A0A0A"));
+            chip.setBackground(bg);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd(routxDp(8));
+            chip.setLayoutParams(lp);
+            String command = e.getKey(); boolean run = e.getValue();
+            chip.setOnClickListener(v -> {
+                TerminalSession session = getCurrentSession();
+                if (session == null || session.getPid() <= 0) return;
+                String text = run ? command + "\n" : command;
+                byte[] data = text.getBytes(StandardCharsets.UTF_8);
+                session.write(data, 0, data.length);
+                if (mTerminalView != null) mTerminalView.requestFocus();
+                new Handler(Looper.getMainLooper()).postDelayed(this::routxRefreshSuggestions, 600);
+            });
+            row.addView(chip);
+        }
     }
 
     private void routxDockSelect(int selectedLabelId) {
