@@ -48,15 +48,15 @@ jobs:
       - name: Stage arm64 APK
         run: |
           ls -la app/build/outputs/apk/release/
-          cp app/build/outputs/apk/release/*_arm64-v8a.apk RoutX-v1.0.2-arm64.apk
-          ls -la RoutX-v1.0.2-arm64.apk
-          sha256sum RoutX-v1.0.2-arm64.apk
+          cp app/build/outputs/apk/release/*_arm64-v8a.apk RoutX-v1.0.3-arm64.apk
+          ls -la RoutX-v1.0.3-arm64.apk
+          sha256sum RoutX-v1.0.3-arm64.apk
 
       - name: Upload arm64 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RoutX-v1.0.2-arm64
-          path: RoutX-v1.0.2-arm64.apk
+          name: RoutX-v1.0.3-arm64
+          path: RoutX-v1.0.3-arm64.apk
 
       - name: Publish permanent release asset
         env:
@@ -65,4 +65,4 @@ jobs:
           gh release view store >/dev/null 2>&1 || gh release create store \
             --title "RoutX" \
             --notes "RoutX by Gyan. Based on Termux, GPLv3 only; terminal libraries Apache 2.0. Package stays com.termux (bootstrap paths hardcoded)."
-          gh release upload store RoutX-v1.0.2-arm64.apk --clobber
+          gh release upload store RoutX-v1.0.3-arm64.apk --clobber
