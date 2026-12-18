@@ -27,6 +27,8 @@ import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileInputStream;
+import java.nio.charset.StandardCharsets;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
@@ -105,13 +107,14 @@ final class TermuxInstaller {
         // If prefix directory exists, even if its a symlink to a valid directory and symlink is not broken/dangling
         if (FileUtils.directoryFileExists(TERMUX_PREFIX_DIR_PATH, true)) {
             if (TermuxFileUtils.isTermuxPrefixDirectoryEmpty()) {
-                Logger.logInfo(LOG_TAG, "The termux prefix directory \"" + TERMUX_PREFIX_DIR_PATH + "\" exists but is empty or only contains specific unimportant files.");
+                Logger.logInfo(LOG_TAG, "The RoutX prefix directory \"" + TERMUX_PREFIX_DIR_PATH + "\" exists but is empty or only contains specific unimportant files.");
             } else {
+                updateRoutxMotd();
                 whenDone.run();
                 return;
             }
         } else if (FileUtils.fileExists(TERMUX_PREFIX_DIR_PATH, false)) {
-            Logger.logInfo(LOG_TAG, "The termux prefix directory \"" + TERMUX_PREFIX_DIR_PATH + "\" does not exist but another file exists at its destination.");
+            Logger.logInfo(LOG_TAG, "The RoutX prefix directory \"" + TERMUX_PREFIX_DIR_PATH + "\" does not exist but another file exists at its destination.");
         }
 
         final ProgressDialog progress = ProgressDialog.show(activity, null, activity.getString(R.string.bootstrap_installer_body), true, false);
@@ -124,14 +127,14 @@ final class TermuxInstaller {
                     Error error;
 
                     // Delete prefix staging directory or any file at its destination
-                    error = FileUtils.deleteFile("termux prefix staging directory", TERMUX_STAGING_PREFIX_DIR_PATH, true);
+                    error = FileUtils.deleteFile("RoutX prefix staging directory", TERMUX_STAGING_PREFIX_DIR_PATH, true);
                     if (error != null) {
                         showBootstrapErrorDialog(activity, whenDone, Error.getErrorMarkdownString(error));
                         return;
                     }
 
                     // Delete prefix directory or any file at its destination
-                    error = FileUtils.deleteFile("termux prefix directory", TERMUX_PREFIX_DIR_PATH, true);
+                    error = FileUtils.deleteFile("RoutX prefix directory", TERMUX_PREFIX_DIR_PATH, true);
                     if (error != null) {
                         showBootstrapErrorDialog(activity, whenDone, Error.getErrorMarkdownString(error));
                         return;
@@ -210,13 +213,16 @@ final class TermuxInstaller {
                         Os.symlink(symlink.first, symlink.second);
                     }
 
-                    Logger.logInfo(LOG_TAG, "Moving termux prefix staging to prefix directory.");
+                    Logger.logInfo(LOG_TAG, "Moving RoutX prefix staging to prefix directory.");
 
                     if (!TERMUX_STAGING_PREFIX_DIR.renameTo(TERMUX_PREFIX_DIR)) {
-                        throw new RuntimeException("Moving termux prefix staging to prefix directory failed");
+                        throw new RuntimeException("Moving RoutX prefix staging to prefix directory failed");
                     }
 
                     Logger.logInfo(LOG_TAG, "Bootstrap packages installed successfully.");
+
+                    // RoutX welcome message instead of the upstream default MOTD
+                    updateRoutxMotd();
 
                     // Recreate env file since termux prefix was wiped earlier
                     TermuxShellEnvironment.writeEnvironmentToFile(activity);
@@ -239,6 +245,71 @@ final class TermuxInstaller {
         }.start();
     }
 
+    private static final String ROUTX_MOTD =
+        "Welcome to RoutX!\n" +
+        "\n" +
+        "Terminal + Kali Linux + KaliGPT, by Gyan.\n" +
+        "Help: https://github.com/Rout-Pro/routx\n" +
+        "\n" +
+        "Working with packages:\n" +
+        "  Search packages:  pkg search <query>\n" +
+        "  Install a package: pkg install <package>\n" +
+        "  Upgrade packages:  pkg upgrade\n" +
+        "\n" +
+        "Bottom dock:\n" +
+        "  Linux   - one-tap Kali Linux install, then tap to open Kali.\n" +
+        "  KaliGPT - one-tap KaliGPT install, add your own API key in the terminal.\n" +
+        "\n";
+
+    /**
+     * Replace the upstream default MOTD ("Welcome to Termux" with upstream
+     * docs/donate/community links) with the RoutX welcome message. Runs on
+     * every launch so existing installs are migrated too. A user-customized
+     * MOTD (one without the upstream default markers) is left untouched.
+     * Bootstrap package names/paths inside the prefix are internal and are
+     * intentionally not renamed, so package installation keeps working.
+     */
+    static void updateRoutxMotd() {
+        try {
+            File etcDir = new File(TERMUX_PREFIX_DIR, "etc");
+            if (!etcDir.isDirectory()) return;
+            File motd = new File(etcDir, "motd");
+            if (motd.isFile()) {
+                String current = readTextFile(motd);
+                boolean upstreamDefault = current != null &&
+                    (current.contains("Welcome to Termux") || current.contains("termux.dev"));
+                if (!upstreamDefault) return; // user-customized: preserve
+            }
+            try (FileOutputStream out = new FileOutputStream(motd)) {
+                out.write(ROUTX_MOTD.getBytes(StandardCharsets.UTF_8));
+            }
+            // Some bootstraps print the MOTD from a motd.sh script instead.
+            File motdScript = new File(etcDir, "motd.sh");
+            if (motdScript.isFile()) {
+                String current = readTextFile(motdScript);
+                if (current != null && (current.contains("Welcome to Termux") || current.contains("termux.dev"))) {
+                    try (FileOutputStream out = new FileOutputStream(motdScript)) {
+                        out.write(("#!/bin/sh\ncat \"$PREFIX/etc/motd\" 2>/dev/null\n")
+                            .getBytes(StandardCharsets.UTF_8));
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Logger.logError(LOG_TAG, "Failed to update RoutX MOTD: " + e.getMessage());
+        }
+    }
+
+    private static String readTextFile(File file) {
+        try (FileInputStream in = new FileInputStream(file)) {
+            byte[] bytes = new byte[(int) Math.min(file.length(), 65536)];
+            int read = in.read(bytes);
+            if (read <= 0) return "";
+            return new String(bytes, 0, read, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public static void showBootstrapErrorDialog(Activity activity, Runnable whenDone, String message) {
         Logger.logErrorExtended(LOG_TAG, "Bootstrap Error:\n" + message);
 
@@ -254,7 +325,7 @@ final class TermuxInstaller {
                     })
                     .setPositiveButton(R.string.bootstrap_error_try_again, (dialog, which) -> {
                         dialog.dismiss();
-                        FileUtils.deleteFile("termux prefix directory", TERMUX_PREFIX_DIR_PATH, true);
+                        FileUtils.deleteFile("RoutX prefix directory", TERMUX_PREFIX_DIR_PATH, true);
                         TermuxInstaller.setupBootstrapIfNeeded(activity, whenDone);
                     }).show();
             } catch (WindowManager.BadTokenException e1) {
