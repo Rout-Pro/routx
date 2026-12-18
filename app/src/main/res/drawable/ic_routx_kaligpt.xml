@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- RoutX KaliGPT mark: chat bubble with dragon horns, AI spark and circuit nodes. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="48" android:viewportHeight="48">
-    <path android:fillColor="#FF2A2A"
-        android:pathData="M24,3 L28.5,19.5 L45,24 L28.5,28.5 L24,45 L19.5,28.5 L3,24 L19.5,19.5 Z"/>
+    <!-- Dragon horns -->
     <path android:fillColor="#FFFFFF"
-        android:pathData="M24,15 L26,22 L33,24 L26,26 L24,33 L22,26 L15,24 L22,22 Z"/>
+        android:pathData="M14,9 L11,2.5 L19,6 Z M34,9 L37,2.5 L29,6 Z"/>
+    <!-- Chat bubble -->
+    <path android:fillColor="#FF2A2A"
+        android:pathData="M13,7 L35,7 C39.4,7 43,10.6 43,15 L43,29 C43,33.4 39.4,37 35,37 L24,37 L13,45 L14.5,37 L13,37 C8.6,37 5,33.4 5,29 L5,15 C5,10.6 8.6,7 13,7 Z"/>
+    <!-- AI spark -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M24,12 L26.2,19.8 L34,22 L26.2,24.2 L24,32 L21.8,24.2 L14,22 L21.8,19.8 Z"/>
+    <!-- Circuit nodes -->
+    <path android:fillColor="#000000"
+        android:pathData="M11.5,12.5 a1.25,1.25 0 1,0 0.1,0 Z M36.5,12.5 a1.25,1.25 0 1,0 0.1,0 Z M11.5,31.5 a1.25,1.25 0 1,0 0.1,0 Z M36.5,31.5 a1.25,1.25 0 1,0 0.1,0 Z"/>
+    <path android:fillColor="#FF2A2A"
+        android:pathData="M24,20.4 a1.6,1.6 0 1,0 0.1,0 Z"/>
 </vector>
