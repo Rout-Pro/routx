@@ -35,6 +35,40 @@ run_quiet() {
     done
     return 1
 }
+
+# --- RoutX mirror repair -------------------------------------------------
+# The default sources use a placeholder that makes pkg pick a RANDOM mirror
+# on every update; a bad mirror (invalid GPG signature) then breaks the whole
+# install and floods the screen with mirror URLs. Pin the official repo,
+# fall back to the official Cloudflare mirror, keep everything in the log.
+OFFICIAL_REPOS="https://packages.termux.dev/apt/termux-main https://packages-cf.termux.dev/apt/termux-main"
+pin_repo() {
+    mkdir -p "$PREFIX/etc/apt" "$PREFIX/etc/apt/sources.list.d" 2>/dev/null
+    printf 'deb %s stable main\n' "$1" > "$PREFIX/etc/apt/sources.list"
+    # Repair root/x11 lists only if they already exist, same host.
+    host="${1%/apt/termux-main}"
+    [ -f "$PREFIX/etc/apt/sources.list.d/root.list" ] && \
+        printf 'deb %s/apt/termux-root root stable\n' "$host" > "$PREFIX/etc/apt/sources.list.d/root.list"
+    [ -f "$PREFIX/etc/apt/sources.list.d/x11.list" ] && \
+        printf 'deb %s/apt/termux-x11 x11 main\n' "$host" > "$PREFIX/etc/apt/sources.list.d/x11.list"
+}
+apt_update() {
+    for repo in $OFFICIAL_REPOS; do
+        pin_repo "$repo"
+        rm -rf "$PREFIX/var/lib/apt/lists/partial" 2>/dev/null
+        mkdir -p "$PREFIX/var/lib/apt/lists/partial" 2>/dev/null
+        echo "[RoutX] apt update via $repo" >> "$LOG"
+        if setsid apt-get update -o Acquire::Retries=3 </dev/null >> "$LOG" 2>&1; then
+            return 0
+        fi
+        echo "[RoutX] update failed via $repo (GPG/mirror), trying alternate..." >> "$LOG"
+        # Clear possibly-poisoned lists before the alternate attempt.
+        rm -f "$PREFIX/var/lib/apt/lists/"*InRelease "$PREFIX/var/lib/apt/lists/"*Release* 2>/dev/null
+    done
+    return 1
+}
+apt_quiet() { setsid apt-get "$@" </dev/null >> "$LOG" 2>&1; }
+
 wget_ok() { command -v wget >/dev/null 2>&1 && wget --version >/dev/null 2>&1; }
 curl_ok() { command -v curl >/dev/null 2>&1 && curl --version >/dev/null 2>&1; }
 
@@ -42,29 +76,28 @@ printf '\033[1;31m%s\033[0m\n' "RoutX - Kali Linux installer"
 say "Installing Kali Linux (official NetHunter Rootless, no root). Keep Wi-Fi on."
 
 # Storage permission (Android may show a permission dialog).
-termux-setup-storage >> "$LOG" 2>&1 || true
+termux-setup-storage || true
 
 # 1) Repair/refresh the base system first. A stale partial upgrade is what
 #    breaks wget with: CANNOT LINK EXECUTABLE "wget": library
 #    "libssl.so.4" not found - upgrading openssl + wget together fixes it.
-run_quiet "Updating package lists (quiet, details in log)..." pkg update -y \
-    || fail "Package update failed."
+say "Updating package lists (official mirror, quiet)..."
+apt_update || fail "Package update failed on official mirrors."
 run_quiet "Upgrading base packages (this repairs broken wget/openssl)..." \
-    pkg upgrade -y -o Dpkg::Options::=--force-confold \
-    || run_quiet "Upgrading base packages (retry)..." pkg upgrade -y \
-    || fail "Package upgrade failed."
-run_quiet "Installing download tools (openssl, wget, curl, proot, tar)..." \
-    pkg install -y openssl libcurl wget curl proot tar axel xz-utils \
+    apt_quiet upgrade -y -o Dpkg::Options::=--force-confold \
+    || apt_quiet upgrade -y || fail "Package upgrade failed."
+say "Installing download tools (openssl, wget, curl, proot, tar)..."
+apt_quiet install -y openssl libcurl wget curl proot tar axel xz-utils \
     || fail "Could not install download tools."
 
 # 2) Verify the download tools actually execute; reinstall if broken.
 if ! wget_ok; then
     say "wget is broken, reinstalling openssl + wget..."
-    apt-get install -y --reinstall openssl wget libcurl >> "$LOG" 2>&1 || true
+    apt_quiet install -y --reinstall openssl wget libcurl || true
 fi
 if ! curl_ok; then
     say "curl is broken, reinstalling openssl + curl..."
-    apt-get install -y --reinstall openssl curl libcurl >> "$LOG" 2>&1 || true
+    apt_quiet install -y --reinstall openssl curl libcurl || true
 fi
 if wget_ok; then
     DL="wget"
@@ -75,7 +108,8 @@ elif command -v python3 >/dev/null 2>&1; then
     DL="python3"
     say "wget/curl not working - using python3 to download the installer."
 else
-    run_quiet "Installing python as a download fallback..." pkg install -y python \
+    say "Installing python as a download fallback..."
+    apt_quiet install -y python \
         || fail "No working download tool (wget, curl or python3)."
     DL="python3"
 fi
