@@ -251,6 +251,7 @@
     <string name="routx_kaligpt_install_message">KaliGPT by Krishna Dwivedi | SudoHopeX (github.com/SudoHopeX/KaliGPT), under the SudoHopeX Non-Commercial Software License 2025 - non-commercial use only, with attribution. RoutX does not bundle KaliGPT; tapping Install fetches its official installer from upstream and runs it automatically in this terminal with live progress. After install, key setup opens so you enter your own Gemini / OpenAI / OpenRouter / LiteLLM / Ollama API key in the terminal only - until then KaliGPT is NOT CONFIGURED and no AI reply is faked. Use it only for lawful, ethical security work.</string>
     <string name="routx_kaligpt_install_confirm">Install KaliGPT</string>
     <string name="routx_tools_title">Tools</string>
+    <string name="routx_tools_search_hint">Search tools</string>
     <string name="routx_tools_subtitle">Tap a tool: first tap installs it automatically, then it runs in the terminal.</string>
     <string name="routx_tool_installed">Installed - tap to run</string>
     <string name="routx_tool_not_installed">Not installed - tap to install</string>
