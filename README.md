@@ -35,6 +35,10 @@ as one entry in the `routxTools()` config list in `TermuxActivity`.
   checks only public profiles. Educational use only: respect privacy, no
   harassment, no private data, no doxxing; a matching username is a lead, not
   proof of identity. Results are saved under `~/osint-results/`.
+- **Networking tools** in the Tools sidebar: Nmap, Netcat, Ping, Traceroute
+  and RustScan one-tap install and prompt for a target. Educational use on
+  your own network only. If RustScan is unavailable for the device/repo,
+  RoutX honestly falls back to a fast Nmap top-ports scan.
 - Use Kali and KaliGPT only for lawful, ethical security work on systems you own or
   have permission to test.
 
