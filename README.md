@@ -23,7 +23,8 @@ testing only, with warnings); Bottom, GnuPG, Htop, Weather, Fastfetch,
 Neofetch, CMatrix, Lolcat; Python and PHP. Educational/public-information
 and own-system use only. **No phishing, bombing or brute-force tools.**
 Also added from the termuxcommands.com inventory: Aliens Eye, CB
-UserHunter, OPRecon, PhoneXtract, pHunter, PhoneInfoga, UserFinder,
+UserHunter, OPRecon, PhoneXtract, pHunter, PhoneInfoga, PhoneScope (original RoutX metadata lookup using the
+phonenumbers library; public metadata only, no live location), UserFinder,
 UserRecon, TikOSINT, GRIM, WebInfo, WebSift, Subdump, Recon-ng, GitGhost
 (own-repo secret scan), Apache, Black Encrypto and Jarvis Welcome.
 Excluded on purpose: Zphisher (phishing), TBomb (bombing), Joker/Hydra
