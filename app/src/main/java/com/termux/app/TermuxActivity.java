@@ -883,7 +883,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             new RoutxTool("KaliGPT", "AI security assistant, your own API key",
                 R.drawable.ic_routx_kaligpt, this::routxIsKaliGptInstalled, this::routxOpenKaliGpt),
             new RoutxTool("OSINT", "Sherlock public username finder, educational use",
-                R.drawable.ic_routx_osint, this::routxIsOsintInstalled, this::routxOpenOsint)
+                R.drawable.ic_routx_osint, this::routxIsOsintInstalled, this::routxOpenOsint),
             new RoutxTool("Nmap", "Port scan your own network",
                 R.drawable.ic_routx_network,
                 () -> routxBinExists("nmap"), () -> routxOpenNetTool("nmap", "Nmap")),
