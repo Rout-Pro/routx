@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RoutX networking mark: red network nodes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3"
+        android:pathData="M24,14 L10,34 M24,14 L38,34 M10,34 L38,34"/>
+    <path android:fillColor="#FF2A2A"
+        android:pathData="M24,6 a8,8 0 1,0 0.1,0 Z M10,26 a8,8 0 1,0 0.1,0 Z M38,26 a8,8 0 1,0 0.1,0 Z"/>
+    <path android:fillColor="#000000"
+        android:pathData="M24,11 a3,3 0 1,0 0.1,0 Z M10,31 a3,3 0 1,0 0.1,0 Z M38,31 a3,3 0 1,0 0.1,0 Z"/>
+</vector>
