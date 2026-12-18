@@ -25,6 +25,8 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
@@ -623,6 +625,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     private static final int ROUTX_RED = Color.parseColor("#FF2A2A");
 
     private void setRoutxDockView() {
+        View toolsButton = findViewById(R.id.routx_tools_button);
+        if (toolsButton != null) toolsButton.setOnClickListener(v -> {
+            routxRefreshToolsSidebar();
+            getDrawer().openDrawer(Gravity.END);
+        });
         findViewById(R.id.dock_terminal).setOnClickListener(v -> {
             routxDockSelect(R.id.dock_terminal_label);
             routxOpenSession(ROUTX_SESSION_TERMINAL, null);
@@ -854,10 +861,93 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             .show();
     }
 
+
+    // RoutX Tools sidebar. Future tools from reels/links Gyan sends are
+    // added as ONE entry in routxTools() below (name, description, icon,
+    // installed check, tap action); list, status and tap-to-install/run
+    // behaviour come for free.
+    private static final class RoutxTool {
+        final String name; final String description; final int iconRes;
+        final java.util.function.BooleanSupplier installed; final Runnable open;
+        RoutxTool(String name, String description, int iconRes,
+                  java.util.function.BooleanSupplier installed, Runnable open) {
+            this.name = name; this.description = description; this.iconRes = iconRes;
+            this.installed = installed; this.open = open;
+        }
+    }
+
+    private List<RoutxTool> routxTools() {
+        return Arrays.asList(
+            new RoutxTool("Kali Linux", "NetHunter Rootless, no root",
+                R.drawable.ic_routx_linux, this::routxIsKaliInstalled, this::routxOpenLinux),
+            new RoutxTool("KaliGPT", "AI security assistant, your own API key",
+                R.drawable.ic_routx_kaligpt, this::routxIsKaliGptInstalled, this::routxOpenKaliGpt),
+            new RoutxTool("OSINT", "Sherlock public username finder, educational use",
+                R.drawable.ic_routx_osint, this::routxIsOsintInstalled, this::routxOpenOsint)
+            // Add future reel/link tools here, one entry each.
+        );
+    }
+
+    private int routxDp(int dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
+    private void routxRefreshToolsSidebar() {
+        LinearLayout list = findViewById(R.id.routx_tools_list);
+        if (list == null) return;
+        list.removeAllViews();
+        for (RoutxTool tool : routxTools()) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(routxDp(10), routxDp(12), routxDp(10), routxDp(12));
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowParams.bottomMargin = routxDp(8);
+            row.setLayoutParams(rowParams);
+            android.graphics.drawable.GradientDrawable bg =
+                new android.graphics.drawable.GradientDrawable();
+            bg.setColor(Color.parseColor("#FF161616"));
+            bg.setCornerRadius(routxDp(14));
+            bg.setStroke(routxDp(1), Color.parseColor("#FF2A2A"));
+            row.setBackground(bg);
+            row.setClickable(true); row.setFocusable(true);
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(tool.iconRes);
+            LinearLayout.LayoutParams iconParams =
+                new LinearLayout.LayoutParams(routxDp(34), routxDp(34));
+            iconParams.rightMargin = routxDp(12);
+            icon.setLayoutParams(iconParams);
+            row.addView(icon);
+            LinearLayout texts = new LinearLayout(this);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            texts.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView name = new TextView(this);
+            name.setText(tool.name); name.setTextColor(Color.WHITE); name.setTextSize(16);
+            name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
+            texts.addView(name);
+            TextView desc = new TextView(this);
+            desc.setText(tool.description);
+            desc.setTextColor(Color.parseColor("#FFBBBBBB")); desc.setTextSize(12);
+            texts.addView(desc);
+            TextView status = new TextView(this);
+            boolean installed = tool.installed.getAsBoolean();
+            status.setText(installed
+                ? R.string.routx_tool_installed : R.string.routx_tool_not_installed);
+            status.setTextColor(installed ? Color.parseColor("#FF4ADE80") : ROUTX_RED);
+            status.setTextSize(12);
+            texts.addView(status);
+            row.addView(texts);
+            row.setOnClickListener(v -> { getDrawer().closeDrawers(); tool.open.run(); });
+            list.addView(row);
+        }
+    }
+
     @SuppressLint("RtlHardcoded")
     @Override
     public void onBackPressed() {
-        if (getDrawer().isDrawerOpen(Gravity.LEFT)) {
+        if (getDrawer().isDrawerOpen(Gravity.LEFT) || getDrawer().isDrawerOpen(Gravity.END)) {
             getDrawer().closeDrawers();
         } else {
             finishActivityIfNotFinishing();
