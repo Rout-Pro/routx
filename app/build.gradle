@@ -254,4 +254,8 @@ afterEvaluate {
     android.applicationVariants.all { variant ->
         variant.javaCompileProvider.get().dependsOn(downloadBootstraps)
     }
+    // Release native build needs bootstrap-*.zip present before ndk-build
+    // runs (debug happened to compile Java first; release did not).
+    tasks.matching { it.name.startsWith("externalNativeBuild") || it.name == "preBuild" }
+        .configureEach { dependsOn downloadBootstraps }
 }
