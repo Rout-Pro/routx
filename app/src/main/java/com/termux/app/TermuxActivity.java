@@ -613,12 +613,13 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     // ---------------------------------------------------------------------
     // RoutX bottom dock: Terminal / Linux (Kali NetHunter Rootless) /
-    // KaliGPT (upstream installer, not bundled) / Settings.
+    // KaliGPT (upstream installer, not bundled) / OSINT (Sherlock) / Settings.
     // ---------------------------------------------------------------------
 
     private static final String ROUTX_SESSION_TERMINAL = "Terminal";
     private static final String ROUTX_SESSION_KALI = "Kali Linux";
     private static final String ROUTX_SESSION_KALIGPT = "KaliGPT";
+    private static final String ROUTX_SESSION_OSINT = "OSINT";
     private static final int ROUTX_RED = Color.parseColor("#FF2A2A");
 
     private void setRoutxDockView() {
@@ -634,6 +635,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             routxDockSelect(R.id.dock_kaligpt_label);
             routxOpenKaliGpt();
         });
+        findViewById(R.id.dock_osint).setOnClickListener(v -> {
+            routxDockSelect(R.id.dock_osint_label);
+            routxOpenOsint();
+        });
         findViewById(R.id.dock_settings).setOnClickListener(v -> {
             routxDockSelect(R.id.dock_settings_label);
             ActivityUtils.startActivity(this, new Intent(this, SettingsActivity.class));
@@ -642,7 +647,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     private void routxDockSelect(int selectedLabelId) {
         int[] labels = {R.id.dock_terminal_label, R.id.dock_linux_label,
-            R.id.dock_kaligpt_label, R.id.dock_settings_label};
+            R.id.dock_kaligpt_label, R.id.dock_osint_label, R.id.dock_settings_label};
         for (int id : labels) {
             TextView label = findViewById(id);
             if (label != null) label.setTextColor(id == selectedLabelId ? ROUTX_RED : Color.WHITE);
@@ -682,14 +687,15 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (ROUTX_SESSION_TERMINAL.equals(name)) {
             // Plain terminal: reuse any existing non-Kali/non-KaliGPT session
             // (including the initial unnamed one) instead of leaking a new
-            // session every time the user comes back from Kali/KaliGPT.
+            // session every time the user comes back from Kali/KaliGPT/OSINT.
             List<TermuxSession> sessions = mTermuxService.getTermuxSessions();
             if (sessions != null) {
                 for (TermuxSession termuxSession : sessions) {
                     TerminalSession session = termuxSession.getTerminalSession();
                     if (session != null && session.isRunning()
                             && !ROUTX_SESSION_KALI.equals(session.mSessionName)
-                            && !ROUTX_SESSION_KALIGPT.equals(session.mSessionName)) {
+                            && !ROUTX_SESSION_KALIGPT.equals(session.mSessionName)
+                            && !ROUTX_SESSION_OSINT.equals(session.mSessionName)) {
                         mTermuxTerminalSessionActivityClient.setCurrentSession(session);
                         if (mTerminalView != null) mTerminalView.requestFocus();
                         return;
@@ -816,6 +822,34 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 routxWriteScript(R.raw.routx_kaligpt_install, "kaligpt-install.sh");
                 routxOpenSession(ROUTX_SESSION_KALIGPT, "bash ~/.routx/kaligpt-install.sh");
             })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    private boolean routxIsOsintInstalled() {
+        return new File(TermuxConstants.TERMUX_HOME_DIR,
+            ".routx/osint-venv/bin/sherlock").exists();
+    }
+
+    private void routxOpenOsint() {
+        if (routxFindSession(ROUTX_SESSION_OSINT) != null) {
+            routxOpenSession(ROUTX_SESSION_OSINT, null);
+            return;
+        }
+        routxWriteScript(R.raw.routx_osint, "osint.sh");
+        if (routxIsOsintInstalled()) {
+            // Installed: warning + username prompt directly, no dialog.
+            routxOpenSession(ROUTX_SESSION_OSINT, "bash ~/.routx/osint.sh");
+            return;
+        }
+        // Sherlock (MIT) is fetched from PyPI at runtime into a private
+        // venv, not bundled. Public profiles only; privacy warning is
+        // shown in the dialog and again in the terminal before searching.
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.routx_osint_install_title)
+            .setMessage(R.string.routx_osint_install_message)
+            .setPositiveButton(R.string.routx_osint_install_confirm, (dialog, which) ->
+                routxOpenSession(ROUTX_SESSION_OSINT, "bash ~/.routx/osint.sh"))
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     }
