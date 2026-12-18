@@ -273,17 +273,25 @@ final class TermuxInstaller {
         try {
             File etcDir = new File(TERMUX_PREFIX_DIR, "etc");
             if (!etcDir.isDirectory()) return;
+            // Fix etc/motd and etc/motd.sh independently: earlier builds
+            // returned early when motd was already RoutX/customized, which
+            // left an upstream motd.sh still printing "Welcome to Termux".
             File motd = new File(etcDir, "motd");
+            boolean writeMotd = true;
             if (motd.isFile()) {
                 String current = readTextFile(motd);
                 boolean upstreamDefault = current != null &&
                     (current.contains("Welcome to Termux") || current.contains("termux.dev"));
-                if (!upstreamDefault) return; // user-customized: preserve
+                // Preserve a user-customized MOTD (and an already-RoutX one).
+                if (!upstreamDefault) writeMotd = false;
             }
-            try (FileOutputStream out = new FileOutputStream(motd)) {
-                out.write(ROUTX_MOTD.getBytes(StandardCharsets.UTF_8));
+            if (writeMotd) {
+                try (FileOutputStream out = new FileOutputStream(motd)) {
+                    out.write(ROUTX_MOTD.getBytes(StandardCharsets.UTF_8));
+                }
             }
-            // Some bootstraps print the MOTD from a motd.sh script instead.
+            // Some bootstraps print the MOTD from a motd.sh script instead;
+            // point an upstream-default script at the (RoutX) motd file.
             File motdScript = new File(etcDir, "motd.sh");
             if (motdScript.isFile()) {
                 String current = readTextFile(motdScript);
