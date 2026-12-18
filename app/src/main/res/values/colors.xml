@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="routx_red">#FF2A2A</color>
+    <color name="routx_black">#FF000000</color>
+    <color name="routx_surface">#FF0A0A0A</color>
+    <color name="routx_active_bg">#FF2B0B0B</color>
+</resources>
