@@ -235,4 +235,17 @@
     <!-- Donate Preference -->
     <string name="donate_preference_title">Donate</string>
 
+    <!-- RoutX dock -->
+    <string name="routx_dock_terminal">Terminal</string>
+    <string name="routx_dock_linux">Linux</string>
+    <string name="routx_dock_kaligpt">KaliGPT</string>
+    <string name="routx_dock_settings">Settings</string>
+    <string name="routx_kali_install_title">Install Kali Linux?</string>
+    <string name="routx_kali_install_message">RoutX will automatically install Kali Linux (official Kali NetHunter Rootless, proot) inside this terminal. No root needed. It downloads the Kali Minimal image (several hundred MB, keep Wi-Fi on and free space ready), shows live progress in the terminal, and opens the Kali shell automatically when done. Android may ask for storage permission during setup. Later, tapping Linux opens Kali directly. Use Kali only for lawful, ethical security work on systems you own or may test.</string>
+    <string name="routx_kali_install_confirm">Install Kali</string>
+    <string name="routx_kaligpt_install_title">Install KaliGPT?</string>
+    <string name="routx_kaligpt_install_message">KaliGPT by Krishna Dwivedi | SudoHopeX (github.com/SudoHopeX/KaliGPT), under the SudoHopeX Non-Commercial Software License 2025 - non-commercial use only, with attribution. RoutX does not bundle KaliGPT; tapping Install fetches its official installer from upstream and runs it automatically in this terminal with live progress. After install, key setup opens so you enter your own Gemini / OpenAI / OpenRouter / LiteLLM / Ollama API key in the terminal only - until then KaliGPT is NOT CONFIGURED and no AI reply is faked. Use it only for lawful, ethical security work.</string>
+    <string name="routx_kaligpt_install_confirm">Install KaliGPT</string>
+    <string name="routx_dock_service_not_ready">Terminal is still starting, try again in a moment.</string>
+
 </resources>
