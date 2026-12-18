@@ -884,8 +884,36 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 R.drawable.ic_routx_kaligpt, this::routxIsKaliGptInstalled, this::routxOpenKaliGpt),
             new RoutxTool("OSINT", "Sherlock public username finder, educational use",
                 R.drawable.ic_routx_osint, this::routxIsOsintInstalled, this::routxOpenOsint)
+            new RoutxTool("Nmap", "Port scan your own network",
+                R.drawable.ic_routx_network,
+                () -> routxBinExists("nmap"), () -> routxOpenNetTool("nmap", "Nmap")),
+            new RoutxTool("Netcat", "Check a TCP host and port",
+                R.drawable.ic_routx_network,
+                () -> routxBinExists("nc"), () -> routxOpenNetTool("netcat", "Netcat")),
+            new RoutxTool("Ping", "Check if a host replies",
+                R.drawable.ic_routx_network,
+                () -> routxBinExists("ping"), () -> routxOpenNetTool("ping", "Ping")),
+            new RoutxTool("Traceroute", "See the path to a host",
+                R.drawable.ic_routx_network,
+                () -> routxBinExists("traceroute"), () -> routxOpenNetTool("traceroute", "Traceroute")),
+            new RoutxTool("RustScan", "Fast port scan (Nmap fallback if unavailable)",
+                R.drawable.ic_routx_network,
+                () -> routxBinExists("rustscan"), () -> routxOpenNetTool("rustscan", "RustScan"))
             // Add future reel/link tools here, one entry each.
         );
+    }
+
+    private boolean routxBinExists(String bin) {
+        return new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR, bin).exists();
+    }
+
+    private void routxOpenNetTool(String tool, String sessionName) {
+        if (routxFindSession(sessionName) != null) {
+            routxOpenSession(sessionName, null);
+            return;
+        }
+        routxWriteScript(R.raw.routx_nettool, "nettool.sh");
+        routxOpenSession(sessionName, "bash ~/.routx/nettool.sh " + tool);
     }
 
     private int routxDp(int dp) {
