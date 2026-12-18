@@ -927,6 +927,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             routxGenericTool("OSINT", "phonextract", "PhoneXtract", "Phone number information", osint),
             routxGenericTool("OSINT", "phunter", "pHunter", "Phone number information", osint),
             routxGenericTool("OSINT", "phoneinfoga", "PhoneInfoga", "Phone number OSINT framework", osint),
+            routxGenericTool("OSINT", "phonescope", "PhoneScope", "Phone number metadata: country, carrier, line type", osint),
             routxGenericTool("OSINT", "userfinder", "UserFinder", "Find usernames across networks", osint),
             routxGenericTool("OSINT", "userrecon", "UserRecon", "Find usernames across networks", osint),
             routxGenericTool("OSINT", "tikosint", "TikOSINT", "Public TikTok profile check", osint),
