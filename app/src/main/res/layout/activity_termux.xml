@@ -104,6 +104,80 @@
 
     </RelativeLayout>
 
+
+    <!-- RoutX bottom dock: Terminal / Linux (Kali) / KaliGPT / Settings.
+         Sits below the terminal + extra-keys toolbar, so keyboard layout is untouched. -->
+    <LinearLayout
+        android:id="@+id/routx_dock"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:orientation="horizontal"
+        android:background="@drawable/routx_dock_bg"
+        android:paddingTop="6dp"
+        android:paddingBottom="4dp">
+
+        <LinearLayout
+            android:id="@+id/dock_terminal"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:orientation="vertical" android:gravity="center"
+            android:clickable="true" android:focusable="true"
+            android:contentDescription="@string/routx_dock_terminal">
+            <ImageView android:id="@+id/dock_terminal_icon"
+                android:layout_width="24dp" android:layout_height="24dp"
+                android:src="@drawable/ic_routx_terminal" />
+            <TextView android:id="@+id/dock_terminal_label"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/routx_dock_terminal" android:textSize="11sp"
+                android:textColor="#FF2A2A" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/dock_linux"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:orientation="vertical" android:gravity="center"
+            android:clickable="true" android:focusable="true"
+            android:contentDescription="@string/routx_dock_linux">
+            <ImageView android:id="@+id/dock_linux_icon"
+                android:layout_width="24dp" android:layout_height="24dp"
+                android:src="@drawable/ic_routx_linux" />
+            <TextView android:id="@+id/dock_linux_label"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/routx_dock_linux" android:textSize="11sp"
+                android:textColor="#FFFFFFFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/dock_kaligpt"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:orientation="vertical" android:gravity="center"
+            android:clickable="true" android:focusable="true"
+            android:contentDescription="@string/routx_dock_kaligpt">
+            <ImageView android:id="@+id/dock_kaligpt_icon"
+                android:layout_width="24dp" android:layout_height="24dp"
+                android:src="@drawable/ic_routx_kaligpt" />
+            <TextView android:id="@+id/dock_kaligpt_label"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/routx_dock_kaligpt" android:textSize="11sp"
+                android:textColor="#FFFFFFFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/dock_settings"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:orientation="vertical" android:gravity="center"
+            android:clickable="true" android:focusable="true"
+            android:contentDescription="@string/action_open_settings">
+            <ImageView android:id="@+id/dock_settings_icon"
+                android:layout_width="24dp" android:layout_height="24dp"
+                android:src="@drawable/ic_settings"
+                android:tint="#FFFFFFFF" />
+            <TextView android:id="@+id/dock_settings_label"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/routx_dock_settings" android:textSize="11sp"
+                android:textColor="#FFFFFFFF" />
+        </LinearLayout>
+    </LinearLayout>
+
     <View
         android:id="@+id/activity_termux_bottom_space_view"
         android:layout_width="match_parent"
