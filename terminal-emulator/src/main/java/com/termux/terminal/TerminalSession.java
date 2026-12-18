@@ -237,13 +237,16 @@ public final class TerminalSession extends TerminalOutput {
 
     /** Reset state for terminal emulator state. */
     public void reset() {
+        if (mEmulator == null) return;
         mEmulator.reset();
         notifyScreenUpdate();
     }
 
     /** Finish this terminal session by sending SIGKILL to the shell. */
     public void finishIfRunning() {
-        if (isRunning()) {
+        // mShellPid is 0 before the emulator/process starts; kill(0) would
+        // signal our own process group, so only kill a real pid.
+        if (mShellPid > 0) {
             try {
                 Os.kill(mShellPid, OsConstants.SIGKILL);
             } catch (ErrnoException e) {
