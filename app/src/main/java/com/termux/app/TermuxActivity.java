@@ -678,13 +678,21 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             return;
         }
         if (ROUTX_SESSION_TERMINAL.equals(name)) {
-            // Plain terminal: reuse the current session if one is already open.
-            TerminalSession current = getCurrentSession();
-            if (current != null && current.isRunning()
-                    && !ROUTX_SESSION_KALI.equals(current.mSessionName)
-                    && !ROUTX_SESSION_KALIGPT.equals(current.mSessionName)) {
-                if (mTerminalView != null) mTerminalView.requestFocus();
-                return;
+            // Plain terminal: reuse any existing non-Kali/non-KaliGPT session
+            // (including the initial unnamed one) instead of leaking a new
+            // session every time the user comes back from Kali/KaliGPT.
+            List<TermuxSession> sessions = mTermuxService.getTermuxSessions();
+            if (sessions != null) {
+                for (TermuxSession termuxSession : sessions) {
+                    TerminalSession session = termuxSession.getTerminalSession();
+                    if (session != null && session.isRunning()
+                            && !ROUTX_SESSION_KALI.equals(session.mSessionName)
+                            && !ROUTX_SESSION_KALIGPT.equals(session.mSessionName)) {
+                        mTermuxTerminalSessionActivityClient.setCurrentSession(session);
+                        if (mTerminalView != null) mTerminalView.requestFocus();
+                        return;
+                    }
+                }
             }
         }
         String workingDirectory = mProperties != null
@@ -704,10 +712,15 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     /** Type a command into a fresh session, retrying until its shell process is running. */
     private void routxTypeCommand(TerminalSession session, String command, int attempt) {
-        if (session == null || attempt > 20) return;
-        if (session.isRunning()) {
+        if (session == null) return;
+        // TerminalSession.write() silently drops data until the shell process
+        // exists (pid > 0), and isRunning() is already true at pid == 0, so
+        // wait for a real pid instead of trusting isRunning().
+        if (session.getPid() > 0) {
             byte[] data = (command + "\n").getBytes(StandardCharsets.UTF_8);
             session.write(data, 0, data.length);
+        } else if (session.getPid() == -1 || attempt > 60) {
+            showToast(getString(R.string.routx_dock_service_not_ready), true);
         } else {
             new Handler(Looper.getMainLooper()).postDelayed(
                 () -> routxTypeCommand(session, command, attempt + 1), 500);
@@ -720,8 +733,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         return new File(bin, "nethunter").exists()
             || new File(bin, "nh").exists()
             || new File(home, "kali-arm64").isDirectory()
-            || new File(home, "kali-armhf").isDirectory()
-            || new File(home, ".kali").exists();
+            || new File(home, "kali-armhf").isDirectory();
     }
 
     private void routxOpenLinux() {
@@ -747,7 +759,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                     "termux-setup-storage; pkg install -y wget && "
                     + "wget -O install-nethunter-termux https://offs.ec/2MceZWr && "
                     + "chmod +x install-nethunter-termux && "
-                    + "printf '2\\n' | ./install-nethunter-termux && nh"))
+                    + "(printf '2\\n' | ./install-nethunter-termux && nh) || echo 'RoutX: Kali install did not finish. Check internet and free space, close this session, then tap Linux to retry.'"))
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     }
@@ -776,7 +788,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 routxOpenSession(ROUTX_SESSION_KALIGPT,
                     "pkg install -y curl && "
                     + "curl -sL https://raw.githubusercontent.com/SudoHopeX/KaliGPT/refs/heads/hackerx/install.sh | bash && "
-                    + "bash kaligptinstaller.sh && kaligpt --setup-keys; kaligpt"))
+                    + "(bash kaligptinstaller.sh && (kaligpt --setup-keys; kaligpt)) || echo 'RoutX: KaliGPT install did not finish. Check internet, close this session, then tap KaliGPT to retry.'"))
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     }
