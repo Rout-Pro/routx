@@ -142,6 +142,16 @@
     </RelativeLayout>
 
 
+    <HorizontalScrollView
+        android:id="@+id/routx_suggest_scroll"
+        android:layout_width="match_parent" android:layout_height="42dp"
+        android:background="#FF050505" android:scrollbars="none"
+        android:paddingStart="8dp" android:paddingEnd="8dp">
+        <LinearLayout android:id="@+id/routx_suggest_row"
+            android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:orientation="horizontal" android:gravity="center_vertical" />
+    </HorizontalScrollView>
+
     <!-- RoutX bottom dock: Terminal / Linux (Kali) / KaliGPT / OSINT / Settings.
          Sits below the terminal + extra-keys toolbar, so keyboard layout is untouched. -->
     <LinearLayout
