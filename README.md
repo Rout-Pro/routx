@@ -10,7 +10,7 @@
 > `wget`/`libssl` before the Kali install, keeps package noise in a log,
 > and shows the Kali header on every Linux tap.
 
-## RoutX dock: Terminal, Linux (Kali), KaliGPT, Settings
+## RoutX dock: Terminal, Linux (Kali), KaliGPT, OSINT, Settings
 
 - **Terminal** goes to your normal shell session. New installs and existing
   installs show a **Welcome to RoutX** message (a customized MOTD is preserved).
@@ -25,6 +25,11 @@
   only, attribution required). KaliGPT code is **not** bundled or copied into RoutX;
   it is downloaded from upstream at runtime when you tap Install. You enter your own
   API key in the terminal (`kaligpt --setup-keys`); until then it is NOT CONFIGURED.
+- **OSINT** one-tap installs [Sherlock](https://github.com/sherlock-project/sherlock)
+  (MIT) from PyPI into a private Python venv and prompts for a username. It
+  checks only public profiles. Educational use only: respect privacy, no
+  harassment, no private data, no doxxing; a matching username is a lead, not
+  proof of identity. Results are saved under `~/osint-results/`.
 - Use Kali and KaliGPT only for lawful, ethical security work on systems you own or
   have permission to test.
 
